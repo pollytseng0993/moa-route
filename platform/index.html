@@ -3,12 +3,103 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>모아루트 (MOA ROUTE) — 한글·마음 탐험 플랫폼</title>
   <link rel="icon" href="./assets/moa-info-icon.svg" type="image/svg+xml" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-amber-200 selection:text-slate-900">
+
+  <!-- 입장 비밀번호 잠금 화면 (미인증 시 앱 본체 완전 차단) -->
+  <div id="passcode-gate" class="fixed inset-0 z-[100] hero-adventure-bg flex items-center justify-center p-4">
+    <div id="passcode-card" class="relative z-10 w-full max-w-sm bg-white rounded-[2rem] p-7 sm:p-9 shadow-2xl text-center space-y-6 fade-up">
+      <div class="flex flex-col items-center gap-3">
+        <div class="w-20 h-20 rounded-3xl bg-teal-50 p-2 border-2 border-amber-300/70 shadow-md">
+          <img src="./assets/moa-info-icon.svg" alt="모아루트 아이콘" class="w-full h-full rounded-2xl" />
+        </div>
+        <div>
+          <span class="font-display text-[11px] font-extrabold tracking-widest px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700">MOA ROUTE</span>
+          <h1 class="text-2xl font-extrabold text-slate-900 mt-1.5">모아루트 시연 입장</h1>
+          <p class="text-sm text-slate-500 mt-1">공유받은 입장 비밀번호 4자리를 입력해 주세요.</p>
+        </div>
+      </div>
+
+      <form id="passcode-form" class="space-y-4">
+        <input id="passcode-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" autofocus
+               placeholder="••••"
+               class="w-full text-center text-3xl font-extrabold tracking-[0.5em] py-4 px-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-teal-600 focus:bg-white focus:outline-none text-slate-900" />
+        <p id="passcode-error" class="hidden text-xs font-bold text-rose-600">비밀번호가 일치하지 않습니다. 다시 입력해 주세요.</p>
+        <button type="submit" class="w-full py-4 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-base shadow-lg transition">
+          입장하기 →
+        </button>
+      </form>
+
+      <p class="text-[11px] text-slate-400">🔒 초대된 분을 위한 비공개 시연 링크입니다</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const UNLOCK_KEY = 'moa_route_gate_unlocked_v1';
+      const EXPECT_SHA = '7374eb83a650b4f9488a2c7e21ca6c1b5d8e5bb4592f141b8896ab10177b2c40';
+      const EXPECT_FNV = '4e12768f';
+      const gate = document.getElementById('passcode-gate');
+
+      if (sessionStorage.getItem(UNLOCK_KEY) === '1') {
+        gate.style.display = 'none';
+      }
+
+      function fnv1aHex(str) {
+        const bytes = new TextEncoder().encode(str);
+        let h = 2166136261;
+        for (let i = 0; i < bytes.length; i++) {
+          h ^= bytes[i];
+          h = Math.imul(h, 16777619) >>> 0;
+        }
+        return h.toString(16).padStart(8, '0');
+      }
+
+      async function verifyCode(code) {
+        const salted = 'moa-route:' + code.trim();
+        if (window.crypto && window.crypto.subtle) {
+          try {
+            const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(salted));
+            const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+            return hex === EXPECT_SHA;
+          } catch (e) {}
+        }
+        return fnv1aHex(salted) === EXPECT_FNV;
+      }
+
+      document.getElementById('passcode-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const input = document.getElementById('passcode-input');
+        const err = document.getElementById('passcode-error');
+        const card = document.getElementById('passcode-card');
+        const ok = await verifyCode(input.value || '');
+        if (ok) {
+          sessionStorage.setItem(UNLOCK_KEY, '1');
+          err.classList.add('hidden');
+          gate.style.opacity = '0';
+          gate.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => { gate.style.display = 'none'; }, 260);
+        } else {
+          err.classList.remove('hidden');
+          input.value = '';
+          input.focus();
+          card.classList.remove('shake-error');
+          void card.offsetWidth;
+          card.classList.add('shake-error');
+        }
+      });
+
+      window.lockMoaGate = function () {
+        sessionStorage.removeItem(UNLOCK_KEY);
+        location.reload();
+      };
+    })();
+  </script>
 
   <!-- 상단 고정 헤더 (모바일 320px~ 데스크톱까지 오버플로우 ZERO) -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/70">
@@ -144,9 +235,14 @@
       </div>
 
       <div class="flex items-center justify-between pt-2">
-        <button onclick="app.resetDemoData()" class="text-xs font-bold text-rose-500 hover:text-rose-700 underline">
-          초기화
-        </button>
+        <div class="flex items-center gap-3">
+          <button onclick="app.resetDemoData()" class="text-xs font-bold text-rose-500 hover:text-rose-700 underline">
+            초기화
+          </button>
+          <button onclick="window.lockMoaGate && window.lockMoaGate()" class="text-xs font-bold text-slate-500 hover:text-slate-800 underline">
+            🔒 화면 잠금
+          </button>
+        </div>
         <div class="flex gap-2">
           <button onclick="app.closeProfileModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">닫기</button>
           <button onclick="app.saveProfileModal()" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-extrabold shadow-sm">저장</button>

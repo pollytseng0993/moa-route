@@ -110,6 +110,18 @@ body {
   }
 }
 
+.shake-error {
+  animation: shakeError 0.36s ease-in-out;
+}
+
+@keyframes shakeError {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+
 /* 모아 캐릭터 부유 효과 */
 .moa-float {
   animation: moaFloat 3.8s ease-in-out infinite;
