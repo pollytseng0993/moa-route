@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>한글 탐험대: 우리 동네 만들기</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    * {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    .fade-enter {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .bounce-gentle {
+      animation: gentleBounce 2.2s infinite ease-in-out;
+    }
+    @keyframes gentleBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    /* 키보드 키 스타일 */
+    .key-cap {
+      transition: all 0.12s ease;
+      user-select: none;
+    }
+    .key-cap:active {
+      transform: translateY(2px) scale(0.96);
+    }
+    .key-highlight {
+      background-color: #f59e0b !important;
+      color: #ffffff !important;
+      border-color: #d97706 !important;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.7) !important;
+      font-weight: 800 !important;
+      transform: translateY(-2px);
+    }
+
+    /* 공간 지도 씬 스타일 */
+    .scene-board {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      border-radius: 1.5rem;
+      overflow: hidden;
+      user-select: none;
+    }
+    .scene-spot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .scene-spot:hover {
+      transform: translate(-50%, -50%) scale(1.1);
+      z-index: 20;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col selection:bg-amber-200">
+
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
+      <!-- 로고 및 앱 제목 -->
+      <div class="flex items-center gap-2 cursor-pointer shrink-0" onclick="app.navigate('home')">
+        <span class="text-2xl sm:text-3xl">🏫</span>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-800 leading-tight">한글 탐험대</h1>
+          <p class="text-[11px] text-amber-600 font-bold tracking-wide">학교와 우리 동네 꾸미기</p>
+        </div>
+      </div>
+
+      <!-- 상단 유틸리티 바: 다국어 선택, 음성 속도, 학생 전환, 선생님 기록실 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+        <!-- 모국어 도움말 선택 -->
+        <select id="lang-select" onchange="app.setLanguage(this.value)" 
+                class="px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 focus:outline-none cursor-pointer"
+                title="번역 언어 선택">
+          <option value="all">🌐 다국어 전체</option>
+          <option value="en">🇺🇸 English (영어)</option>
+          <option value="zh">🇨🇳 中文 (중국어)</option>
+          <option value="vi">🇻🇳 Tiếng Việt (베트남어)</option>
+          <option value="ru">🇷🇺 Русский (러시아어)</option>
+        </select>
+
+        <!-- 음성 발음 속도 조절 -->
+        <button id="tts-speed-btn" onclick="app.toggleSpeechRate()" 
+                class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1 transition"
+                title="발음 속도 조절">
+          <span id="tts-speed-icon">🐢</span>
+          <span id="tts-speed-label" class="hidden md:inline">천천히 듣기</span>
+        </button>
+
+        <!-- 학생 이름 표시 및 변경 -->
+        <button onclick="app.openStudentModal()" 
+                class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1 transition">
+          <span>🎒</span>
+          <span id="header-student-name">학생1</span>
+        </button>
+
+        <!-- 선생님 기록실 -->
+        <button onclick="app.toggleTeacherModal()" 
+                class="px-2.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-xs font-bold flex items-center gap-1 transition shadow-sm">
+          <span>📋</span>
+          <span class="hidden sm:inline">선생님 기록실</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app-root" class="flex-1 max-w-4xl w-full mx-auto p-3 sm:p-6 flex flex-col justify-center">
+    <!-- 화면이 자바스크립트로 동적 교체됩니다 -->
+  </main>
+
+  <!-- 학생 이름 변경 모달 (alert/prompt 대체) -->
+  <div id="student-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 fade-enter">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+          <span>🎒</span> 탐험가(학생) 선택 및 등록
+        </h3>
+        <button onclick="app.closeStudentModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold">✕</button>
+      </div>
+      <div class="space-y-3">
+        <label class="block text-xs font-bold text-slate-600">새 학생 이름 입력 또는 변경</label>
+        <div class="flex gap-2">
+          <input id="student-name-input" type="text" placeholder="예: 알리, 민수, 사라" 
+                 class="flex-1 px-3.5 py-2.5 border-2 border-slate-200 rounded-xl font-bold text-sm focus:border-amber-500 focus:outline-none" />
+          <button onclick="app.confirmStudentChange()" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-xs transition shrink-0">
+            시작하기
+          </button>
+        </div>
+      </div>
+      <div class="space-y-2 pt-2">
+        <span class="text-xs font-bold text-slate-500 block">저장된 학생 목록 (클릭하여 전환)</span>
+        <div id="saved-students-list" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1">
+          <!-- 동적 생성 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 공통 알림/확인 모달 (브라우저 기본 alert 대체) -->
+  <div id="notice-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center space-y-4 fade-enter">
+      <div id="notice-modal-icon" class="text-5xl">✨</div>
+      <h3 id="notice-modal-title" class="text-lg font-extrabold text-slate-800">알림</h3>
+      <p id="notice-modal-body" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+      <div id="notice-modal-actions" class="flex justify-center gap-2 pt-2">
+        <button onclick="app.closeNoticeModal()" class="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-xs transition">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 선생님 학습 조회실 (대시보드) 모달 -->
+  <div id="teacher-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-indigo-50/70">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">👩‍🏫</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-800">선생님 학습 조회실 (다중 학생 관리)</h2>
+            <p class="text-[11px] text-slate-500">학생별 진도, 진급 배지, 오답 및 엑셀(CSV) 내보내기를 지원합니다.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="app.exportAllToExcelCSV()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition">
+            <span>📥 엑셀(CSV) 다운로드</span>
+          </button>
+          <button onclick="app.toggleTeacherModal()" class="w-8 h-8 rounded-full bg-white hover:bg-slate-200 text-slate-500 font-bold flex items-center justify-center">✕</button>
+        </div>
+      </div>
+      
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1 text-sm text-slate-700">
+        <!-- 전체 학생 요약 표 -->
+        <div>
+          <h3 class="font-bold text-slate-800 mb-2 flex items-center gap-1.5">
+            <span>👥</span> 전체 학생 요약 및 선택
+          </h3>
+          <div class="border border-slate-200 rounded-2xl overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
+                <tr>
+                  <th class="p-2.5">학생 이름</th>
+                  <th class="p-2.5 text-center">현재 등급</th>
+                  <th class="p-2.5 text-center">완료 단어</th>
+                  <th class="p-2.5 text-center">꾸민 아이템</th>
+                  <th class="p-2.5 text-center">오답/힌트</th>
+                  <th class="p-2.5">최근 학습</th>
+                  <th class="p-2.5 text-right">전환</th>
+                </tr>
+              </thead>
+              <tbody id="teacher-students-summary-table" class="divide-y divide-slate-100">
+                <!-- 동적 렌더링 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 선택된 학생의 단어별 성취 내역 -->
+        <div>
+          <h3 class="font-bold text-slate-800 mb-2 flex items-center gap-1.5">
+            <span>📝</span> <span id="teacher-selected-student-title" class="text-indigo-600">학생1</span>의 단어별 세부 기록
+          </h3>
+          <div class="border border-slate-200 rounded-2xl overflow-hidden max-h-64 overflow-y-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-600 font-bold border-b border-slate-200 sticky top-0">
+                <tr>
+                  <th class="p-2.5">카테고리</th>
+                  <th class="p-2.5">단어</th>
+                  <th class="p-2.5">진행 단계</th>
+                  <th class="p-2.5 text-center">오답 수</th>
+                  <th class="p-2.5 text-center">힌트 수</th>
+                  <th class="p-2.5 text-right">상태</th>
+                </tr>
+              </thead>
+              <tbody id="teacher-record-table" class="divide-y divide-slate-100">
+                <!-- 동적 렌더링 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 진단 평가 기록 -->
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
+          <div>
+            <h4 class="font-bold text-slate-800 mb-0.5">🔍 실력 확인(진단) 결과</h4>
+            <p id="teacher-diagnostic-result" class="text-xs text-slate-600">아직 진단 평가를 진행하지 않았습니다.</p>
+          </div>
+          <button onclick="app.confirmResetAll()" class="text-xs text-rose-500 hover:text-rose-700 underline font-bold shrink-0">
+            전체 데이터 초기화
+          </button>
+        </div>
+      </div>
+      
+      <div class="p-4 border-t border-slate-100 bg-slate-50 text-right">
+        <button onclick="app.toggleTeacherModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-xs transition">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 4개 주제 카테고리 정의 (각 카테고리는 고유 공간 맵과 연결됨)
+    const CATEGORIES = [
+      {
+        id: "school",
+        title: "학교에서 공부해요",
+        shortTitle: "🏫 학교·교실",
+        icon: "🏫",
+        desc: "교실에 있는 물건과 학교생활 단어를 배워요.",
+        roomTitle: "우리 반 교실 꾸미기",
+        roomBgClass: "bg-gradient-to-b from-amber-50 via-orange-50/40 to-amber-100 border-amber-300",
+        badgeName: "🥉 학교생활 박사"
+      },
+      {
+        id: "home",
+        title: "우리 집과 시장",
+        shortTitle: "🏠 집·시장",
+        icon: "🏠",
+        desc: "집에서 쓰는 물건과 맛있는 음식 단어를 배워요.",
+        roomTitle: "따뜻한 우리 집 꾸미기",
+        roomBgClass: "bg-gradient-to-b from-rose-50 via-amber-50/30 to-orange-100 border-rose-300",
+        badgeName: "🥈 우리 집 요리사"
+      },
+      {
+        id: "weather",
+        title: "거리와 날씨",
+        shortTitle: "🌤️ 거리·날씨",
+        icon: "🌤️",
+        desc: "비, 눈, 우산과 바깥 풍경 단어를 배워요.",
+        roomTitle: "푸른 동네 공원 꾸미기",
+        roomBgClass: "bg-gradient-to-b from-sky-100 via-emerald-50/50 to-emerald-100 border-emerald-300",
+        badgeName: "🥇 동네 탐험 대장"
+      },
+      {
+        id: "mind",
+        title: "내 마음 알아보기",
+        shortTitle: "💛 내 마음·감정",
+        icon: "💛",
+        desc: "기뻐요, 속상해요처럼 내 기분과 마음을 표현해요.",
+        roomTitle: "마음 튼튼 광장 꾸미기",
+        roomBgClass: "bg-gradient-to-b from-purple-50 via-pink-50/40 to-indigo-100 border-purple-300",
+        badgeName: "👑 한글 마음 마스터"
+      }
+    ];
+
+    // 기초 입문 눈높이 단어 데이터 (쉬운 뜻 + 4개국어 번역 + 어순 배열용 문장 조각 + 공간 배치 좌표)
+    const VOCABULARY_DATA = [
+      // 1. 학교에서 공부해요 (school) - 8개
+      {
+        id: "sc1",
+        categoryId: "school",
+        word: "학교",
+        phoneticHint: "학 - 교",
+        easyMeaning: "친구들과 함께 공부하는 곳",
+        translations: { en: "School", zh: "学校", vi: "Trường học", ru: "Школа" },
+        emoji: "🏫",
+        distractors: ["병원", "시장", "바다"],
+        sentence: "학교에 가요",
+        sentenceChunks: ["학교에", "가요", "먹어요"],
+        itemSpot: { name: "우리 학교 창문", emoji: "🏫", x: 18, y: 24, cost: 1 }
+      },
+      {
+        id: "sc2",
+        categoryId: "school",
+        word: "교실",
+        phoneticHint: "교 - 실",
+        easyMeaning: "선생님과 수업을 듣는 방",
+        translations: { en: "Classroom", zh: "教室", vi: "Phòng học", ru: "Класс" },
+        emoji: "🚪",
+        distractors: ["화장실", "운동장", "버스"],
+        sentence: "교실에 들어와요",
+        sentenceChunks: ["교실에", "들어와요", "자요"],
+        itemSpot: { name: "교실 출입문", emoji: "🚪", x: 84, y: 38, cost: 1 }
+      },
+      {
+        id: "sc3",
+        categoryId: "school",
+        word: "칠판",
+        phoneticHint: "칠 - 판",
+        easyMeaning: "선생님이 글씨를 쓰시는 큰 판",
+        translations: { en: "Blackboard", zh: "黑板", vi: "Bảng đen", ru: "Доска" },
+        emoji: "🟩",
+        distractors: ["책상", "우산", "사과"],
+        sentence: "칠판을 봐요",
+        sentenceChunks: ["칠판을", "봐요", "마셔요"],
+        itemSpot: { name: "초록 칠판", emoji: "🟩", x: 50, y: 22, cost: 1 }
+      },
+      {
+        id: "sc4",
+        categoryId: "school",
+        word: "선생님",
+        phoneticHint: "선 - 생 - 님",
+        easyMeaning: "우리를 가르쳐 주시는 분",
+        translations: { en: "Teacher", zh: "老师", vi: "Giáo viên", ru: "Учитель" },
+        emoji: "🧑‍🏫",
+        distractors: ["친구", "아기", "고양이"],
+        sentence: "선생님 안녕하세요",
+        sentenceChunks: ["선생님", "안녕하세요", "비켜요"],
+        itemSpot: { name: "선생님 자리", emoji: "🧑‍🏫", x: 35, y: 34, cost: 1 }
+      },
+      {
+        id: "sc5",
+        categoryId: "school",
+        word: "책상",
+        phoneticHint: "책 - 상",
+        easyMeaning: "책을 놓고 공부하는 상",
+        translations: { en: "Desk", zh: "书桌", vi: "Bàn học", ru: "Парта" },
+        emoji: "🟫",
+        distractors: ["구름", "모자", "신발"],
+        sentence: "책상에 앉아요",
+        sentenceChunks: ["책상에", "앉아요", "날아요"],
+        itemSpot: { name: "나무 책상", emoji: "🟫", x: 32, y: 65, cost: 1 }
+      },
+      {
+        id: "sc6",
+        categoryId: "school",
+        word: "의자",
+        phoneticHint: "의 - 자",
+        easyMeaning: "엉덩이를 대고 앉는 가구",
+        translations: { en: "Chair", zh: "椅子", vi: "Cái ghế", ru: "Стул" },
+        emoji: "🪑",
+        distractors: ["연필", "바지", "우유"],
+        sentence: "의자에 앉아요",
+        sentenceChunks: ["의자에", "앉아요", "던져요"],
+        itemSpot: { name: "편안한 의자", emoji: "🪑", x: 48, y: 74, cost: 1 }
+      },
+      {
+        id: "sc7",
+        categoryId: "school",
+        word: "연필",
+        phoneticHint: "연 - 필",
+        easyMeaning: "글씨를 쓰는 도구",
+        translations: { en: "Pencil", zh: "铅笔", vi: "Bút chì", ru: "Карандаш" },
+        emoji: "✏️",
+        distractors: ["지우개", "가방", "숟가락"],
+        sentence: "연필로 글씨를 써요",
+        sentenceChunks: ["연필로", "글씨를", "써요"],
+        itemSpot: { name: "연필꽂이", emoji: "✏️", x: 64, y: 62, cost: 1 }
+      },
+      {
+        id: "sc8",
+        categoryId: "school",
+        word: "가방",
+        phoneticHint: "가 - 방",
+        easyMeaning: "책과 준비물을 넣어서 메는 것",
+        translations: { en: "Bag / Backpack", zh: "书包", vi: "Cặp sách", ru: "Рюкзак" },
+        emoji: "🎒",
+        distractors: ["안경", "시계", "나무"],
+        sentence: "가방을 메요",
+        sentenceChunks: ["가방을", "메요", "마셔요"],
+        itemSpot: { name: "책가방 걸이", emoji: "🎒", x: 78, y: 75, cost: 1 }
+      },
+
+      // 2. 우리 집과 시장 (home) - 4개
+      {
+        id: "hm1",
+        categoryId: "home",
+        word: "물",
+        phoneticHint: "물",
+        easyMeaning: "목이 마를 때 마시는 것",
+        translations: { en: "Water", zh: "水", vi: "Nước", ru: "Вода" },
+        emoji: "💧",
+        distractors: ["불", "돌", "책"],
+        sentence: "물을 마셔요",
+        sentenceChunks: ["물을", "마셔요", "입어요"],
+        itemSpot: { name: "시원한 정수기", emoji: "💧", x: 25, y: 45, cost: 1 }
+      },
+      {
+        id: "hm2",
+        categoryId: "home",
+        word: "밥",
+        phoneticHint: "밥",
+        easyMeaning: "배고플 때 먹는 따뜻한 음식",
+        translations: { en: "Cooked Rice / Meal", zh: "米饭", vi: "Cơm", ru: "Рис / Еда" },
+        emoji: "🍚",
+        distractors: ["잠", "신발", "비"],
+        sentence: "맛있게 밥을 먹어요",
+        sentenceChunks: ["맛있게", "밥을", "먹어요"],
+        itemSpot: { name: "따뜻한 밥상", emoji: "🍚", x: 50, y: 65, cost: 1 }
+      },
+      {
+        id: "hm3",
+        categoryId: "home",
+        word: "사과",
+        phoneticHint: "사 - 과",
+        easyMeaning: "빨갛고 동그란 맛있는 과일",
+        translations: { en: "Apple", zh: "苹果", vi: "Quả táo", ru: "Яблоко" },
+        emoji: "🍎",
+        distractors: ["자동차", "모자", "강아지"],
+        sentence: "빨간 사과를 사요",
+        sentenceChunks: ["빨간", "사과를", "사요"],
+        itemSpot: { name: "과일 바구니", emoji: "🍎", x: 68, y: 58, cost: 1 }
+      },
+      {
+        id: "hm4",
+        categoryId: "home",
+        word: "우유",
+        phoneticHint: "우 - 유",
+        easyMeaning: "하얗고 고소한 음료",
+        translations: { en: "Milk", zh: "牛奶", vi: "Sữa", ru: "Молоко" },
+        emoji: "🥛",
+        distractors: ["연필", "칠판", "우산"],
+        sentence: "우유를 마셔요",
+        sentenceChunks: ["우유를", "마셔요", "닫아요"],
+        itemSpot: { name: "우유 냉장고", emoji: "🥛", x: 80, y: 38, cost: 1 }
+      },
+
+      // 3. 거리와 날씨 (weather) - 4개
+      {
+        id: "wt1",
+        categoryId: "weather",
+        word: "우산",
+        phoneticHint: "우 - 산",
+        easyMeaning: "비가 올 때 머리 위에 쓰는 것",
+        translations: { en: "Umbrella", zh: "雨伞", vi: "Cái ô (dù)", ru: "Зонт" },
+        emoji: "☂️",
+        distractors: ["책상", "사과", "가방"],
+        sentence: "우산을 써요",
+        sentenceChunks: ["우산을", "써요", "먹어요"],
+        itemSpot: { name: "알록달록 파라솔", emoji: "☂️", x: 30, y: 68, cost: 1 }
+      },
+      {
+        id: "wt2",
+        categoryId: "weather",
+        word: "비",
+        phoneticHint: "비",
+        easyMeaning: "하늘 구름에서 물방울이 내리는 것",
+        translations: { en: "Rain", zh: "雨", vi: "Mưa", ru: "Дождь" },
+        emoji: "🌧️",
+        distractors: ["나무", "의자", "밥"],
+        sentence: "하늘에서 비가 와요",
+        sentenceChunks: ["하늘에서", "비가", "와요"],
+        itemSpot: { name: "비구름 분수대", emoji: "🌧️", x: 45, y: 24, cost: 1 }
+      },
+      {
+        id: "wt3",
+        categoryId: "weather",
+        word: "나무",
+        phoneticHint: "나 - 무",
+        easyMeaning: "공원에 자라는 초록색 큰 식물",
+        translations: { en: "Tree", zh: "树", vi: "Cây", ru: "Дерево" },
+        emoji: "🌳",
+        distractors: ["우유", "가방", "연필"],
+        sentence: "나무가 커요",
+        sentenceChunks: ["나무가", "커요", "자요"],
+        itemSpot: { name: "커다란 느티나무", emoji: "🌳", x: 75, y: 52, cost: 1 }
+      },
+      {
+        id: "wt4",
+        categoryId: "weather",
+        word: "자전거",
+        phoneticHint: "자 - 전 - 거",
+        easyMeaning: "두 바퀴를 발로 굴려 타는 것",
+        translations: { en: "Bicycle", zh: "自行车", vi: "Xe đạp", ru: "Велосипед" },
+        emoji: "🚲",
+        distractors: ["칠판", "사과", "물"],
+        sentence: "자전거를 타요",
+        sentenceChunks: ["자전거를", "타요", "읽어요"],
+        itemSpot: { name: "공원 자전거 보관소", emoji: "🚲", x: 58, y: 76, cost: 1 }
+      },
+
+      // 4. 내 마음 알아보기 (mind) - 4개
+      {
+        id: "md1",
+        categoryId: "mind",
+        word: "기뻐요",
+        phoneticHint: "기 - 뻐 - 요",
+        easyMeaning: "기분이 아주 좋고 웃음이 나요",
+        translations: { en: "Happy / Glad", zh: "高兴 / 开心", vi: "Vui vẻ", ru: "Радостно" },
+        emoji: "😄",
+        distractors: ["화나요", "속상해요", "비"],
+        sentence: "선물을 받아서 기뻐요",
+        sentenceChunks: ["선물을", "받아서", "기뻐요"],
+        itemSpot: { name: "웃음꽃 풍선", emoji: "😄", x: 25, y: 35, cost: 1 }
+      },
+      {
+        id: "md2",
+        categoryId: "mind",
+        word: "속상해요",
+        phoneticHint: "속 - 상 - 해 - 요",
+        easyMeaning: "마음이 아프고 슬퍼요",
+        translations: { en: "Upset / Sad", zh: "伤心 / 难过", vi: "Buồn bã", ru: "Грустно / Обидно" },
+        emoji: "😢",
+        distractors: ["기뻐요", "고마워요", "사과"],
+        sentence: "친구가 아파서 속상해요",
+        sentenceChunks: ["친구가", "아파서", "속상해요"],
+        itemSpot: { name: "토닥토닥 위로 의자", emoji: "😢", x: 50, y: 68, cost: 1 }
+      },
+      {
+        id: "md3",
+        categoryId: "mind",
+        word: "화나요",
+        phoneticHint: "화 - 나 - 요",
+        easyMeaning: "마음에 들지 않아 짜증이 나요",
+        translations: { en: "Angry", zh: "生气", vi: "Tức giận", ru: "Злюсь" },
+        emoji: "😠",
+        distractors: ["기뻐요", "우산", "학교"],
+        sentence: "장난을 쳐서 화나요",
+        sentenceChunks: ["장난을", "쳐서", "화나요"],
+        itemSpot: { name: "마음 진정 신호등", emoji: "😠", x: 75, y: 40, cost: 1 }
+      },
+      {
+        id: "md4",
+        categoryId: "mind",
+        word: "고마워요",
+        phoneticHint: "고 - 마 - 워 - 요",
+        easyMeaning: "도움을 받아서 감사한 마음이에요",
+        translations: { en: "Thank you", zh: "谢谢", vi: "Cảm ơn", ru: "Спасибо" },
+        emoji: "🥰",
+        distractors: ["화나요", "책상", "나무"],
+        sentence: "도와줘서 고마워요",
+        sentenceChunks: ["도와줘서", "고마워요", "미워요"],
+        itemSpot: { name: "하트 우체통", emoji: "🥰", x: 45, y: 30, cost: 1 }
+      }
+    ];
+
+    // 자모 분해 및 2벌식 가상 키 매핑 로직
+    const HANGUL = {
+      CHOSUNG: ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'],
+      JUNGSUNG: ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'],
+      JONGSUNG: ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'],
+      
+      // 복합 모음을 기본 타건 순서로 분해
+      COMPLEX_VOWEL: {
+        'ㅘ': ['ㅗ','ㅏ'], 'ㅙ': ['ㅗ','ㅐ'], 'ㅚ': ['ㅗ','ㅣ'],
+        'ㅝ': ['ㅜ','ㅓ'], 'ㅞ': ['ㅜ','ㅔ'], 'ㅟ': ['ㅜ','ㅣ'], 'ㅢ': ['ㅡ','ㅣ']
+      },
+
+      JAMO_TO_KEY: {
+        'ㄱ':'r', 'ㄲ':'R', 'ㄴ':'s', 'ㄷ':'e', 'ㄸ':'E', 'ㄹ':'f', 'ㅁ':'a', 'ㅂ':'q', 'ㅃ':'Q', 'ㅅ':'t', 'ㅆ':'T',
+        'ㅇ':'d', 'ㅈ':'w', 'ㅉ':'W', 'ㅊ':'c', 'ㅋ':'z', 'ㅌ':'x', 'ㅍ':'v', 'ㅎ':'g',
+        'ㅏ':'k', 'ㅐ':'o', 'ㅑ':'i', 'ㅒ':'O', 'ㅓ':'j', 'ㅔ':'p', 'ㅕ':'u', 'ㅖ':'P', 'ㅗ':'h', 'ㅛ':'y',
+        'ㅜ':'n', 'ㅠ':'b', 'ㅡ':'m', 'ㅣ':'l'
+      },
+
+      decomposeChar(char) {
+        const code = char.charCodeAt(0);
+        if (code >= 0xAC00 && code <= 0xD7A3) {
+          const index = code - 0xAC00;
+          const cho = Math.floor(index / 588);
+          const jung = Math.floor((index % 588) / 28);
+          const jong = index % 28;
+          const list = [this.CHOSUNG[cho]];
+          const v = this.JUNGSUNG[jung];
+          if (this.COMPLEX_VOWEL[v]) {
+            list.push(...this.COMPLEX_VOWEL[v]);
+          } else {
+            list.push(v);
+          }
+          if (jong > 0) list.push(this.JONGSUNG[jong]);
+          return list;
+        }
+        return [char];
+      },
+
+      decomposeString(str) {
+        let keys = [];
+        for (let ch of str) {
+          if (ch === ' ') {
+            keys.push({ char: ' ', key: 'Space', label: '띄어쓰기' });
+          } else {
+            const jamos = this.decomposeChar(ch);
+            jamos.forEach(j => {
+              const mappedKey = this.JAMO_TO_KEY[j] || j.toLowerCase();
+              keys.push({ char: j, key: mappedKey, label: j });
+            });
+          }
+        }
+        return keys;
+      }
+    };
+
+    const app = {
+      currentView: 'home', // 'home', 'diagnostic', 'study', 'town'
+      selectedCategoryId: 'school',
+      currentWordIndex: 0,
+      currentStep: 1, // 1~7단계 (6단계: 어순 문장 만들기, 7단계: 문장 보고 타이핑)
+      sentenceBuiltWords: [], // 6단계 문장 조립 상태
+      selectedLang: 'all', // 'all', 'en', 'zh', 'vi', 'ru'
+      speechRate: 0.68, // 기본값: 입문자를 위한 천천히 또박또박 속도
+      isSlowMode: true,
+      diagnosticStep: 0,
+      diagnosticScore: 0,
+      isComposing: false,
+
+      currentStudent: '학생1',
+      allStudentsData: {},
+
+      init() {
+        this.loadAllStudentsData();
+        this.render();
+      },
+
+      loadAllStudentsData() {
+        try {
+          const savedAll = localStorage.getItem('hangul_town_v2_students');
+          if (savedAll) {
+            this.allStudentsData = JSON.parse(savedAll);
+          }
+          const lastStudent = localStorage.getItem('hangul_town_v2_last_student');
+          if (lastStudent && this.allStudentsData[lastStudent]) {
+            this.currentStudent = lastStudent;
+          } else {
+            const keys = Object.keys(this.allStudentsData);
+            if (keys.length > 0) {
+              this.currentStudent = keys[0];
+            } else {
+              this.currentStudent = '학생1';
+              this.ensureStudentProfile(this.currentStudent);
+            }
+          }
+        } catch(e) {
+          console.error("데이터 로드 실패", e);
+          this.ensureStudentProfile('학생1');
+        }
+        this.updateHeaderStudentName();
+      },
+
+      ensureStudentProfile(name) {
+        if (!this.allStudentsData[name]) {
+          this.allStudentsData[name] = {
+            stars: 2, // 처음에 상점 체험할 수 있도록 기본 별 2개 지급
+            completedWords: {},
+            placedItems: [], // 구매/배치한 공간 아이템 ID 배열 (vocab.id)
+            totalHints: 0,
+            diagnosticDone: false,
+            diagnosticResult: null,
+            lastUpdated: new Date().toLocaleString('ko-KR')
+          };
+          this.saveAllStudentsData();
+        }
+      },
+
+      getCurrentStudentProgress() {
+        this.ensureStudentProfile(this.currentStudent);
+        return this.allStudentsData[this.currentStudent];
+      },
+
+      saveAllStudentsData() {
+        try {
+          if (this.allStudentsData[this.currentStudent]) {
+            this.allStudentsData[this.currentStudent].lastUpdated = new Date().toLocaleString('ko-KR');
+          }
+          localStorage.setItem('hangul_town_v2_students', JSON.stringify(this.allStudentsData));
+          localStorage.setItem('hangul_town_v2_last_student', this.currentStudent);
+          this.updateHeaderStudentName();
+        } catch(e) {
+          console.error("저장 오류", e);
+        }
+      },
+
+      // 학생의 완료 단어 수에 따른 진급 등급 산출
+      getStudentRankInfo(progress) {
+        const compCount = Object.keys(progress.completedWords).filter(k => progress.completedWords[k].done).length;
+        if (compCount >= 15) return { title: "👑 한글 마스터", level: 4, nextNeed: 20 };
+        if (compCount >= 8)  return { title: "🥇 동네 탐험 대장", level: 3, nextNeed: 15 };
+        if (compCount >= 3)  return { title: "🥈 학교생활 박사", level: 2, nextNeed: 8 };
+        return { title: "🌱 새싹 탐험가", level: 1, nextNeed: 3 };
+      },
+
+      updateHeaderStudentName() {
+        const el = document.getElementById('header-student-name');
+        if (el) el.innerText = this.currentStudent;
+      },
+
+      setLanguage(lang) {
+        this.selectedLang = lang;
+        this.render();
+      },
+
+      toggleSpeechRate() {
+        this.isSlowMode = !this.isSlowMode;
+        this.speechRate = this.isSlowMode ? 0.68 : 0.92;
+        const iconEl = document.getElementById('tts-speed-icon');
+        const labelEl = document.getElementById('tts-speed-label');
+        if (iconEl) iconEl.innerText = this.isSlowMode ? '🐢' : '🐇';
+        if (labelEl) labelEl.innerText = this.isSlowMode ? '천천히 듣기' : '보통 속도';
+        this.speak(this.isSlowMode ? "천천히 또박또박 읽습니다." : "보통 속도로 읽습니다.");
+      },
+
+      // 입문자를 위해 한 글자 단어이거나 짧은 경우 끊어 읽기 보정
+      speak(text, phoneticSlow = false) {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+
+        // 한 글자('비', '물', '밥')는 앞뒤로 짧은 여백이나 안내를 붙여 발음 잘림 방지
+        let speechText = text;
+        if (phoneticSlow && text.length === 1) {
+          speechText = `${text}. ${text}`;
+        }
+
+        const utter = new SpeechSynthesisUtterance(speechText);
+        utter.lang = 'ko-KR';
+        utter.rate = phoneticSlow ? Math.max(0.58, this.speechRate - 0.08) : this.speechRate;
+        utter.pitch = 1.02;
+        window.speechSynthesis.speak(utter);
+      },
+
+      // 모달 제어 함수들
+      openStudentModal() {
+        const modal = document.getElementById('student-modal');
+        const input = document.getElementById('student-name-input');
+        const list = document.getElementById('saved-students-list');
+        if (!modal) return;
+
+        input.value = this.currentStudent;
+        const names = Object.keys(this.allStudentsData);
+        list.innerHTML = names.map(n => `
+          <button onclick="app.setStudent('${n}'); app.closeStudentModal();" 
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${n === this.currentStudent ? 'bg-amber-500 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+            🎒 ${n}
+          </button>
+        `).join('');
+
+        modal.classList.remove('hidden');
+        setTimeout(() => input.focus(), 50);
+      },
+
+      closeStudentModal() {
+        const modal = document.getElementById('student-modal');
+        if (modal) modal.classList.add('hidden');
+      },
+
+      confirmStudentChange() {
+        const input = document.getElementById('student-name-input');
+        if (input && input.value.trim()) {
+          this.setStudent(input.value.trim());
+          this.closeStudentModal();
+        }
+      },
+
+      setStudent(name) {
+        this.currentStudent = name;
+        this.ensureStudentProfile(name);
+        this.saveAllStudentsData();
+        this.render();
+      },
+
+      showNotice(title, body, icon = "✨") {
+        const modal = document.getElementById('notice-modal');
+        document.getElementById('notice-modal-icon').innerText = icon;
+        document.getElementById('notice-modal-title').innerText = title;
+        document.getElementById('notice-modal-body').innerText = body;
+        document.getElementById('notice-modal-actions').innerHTML = `
+          <button onclick="app.closeNoticeModal()" class="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-xs transition">확인</button>
+        `;
+        modal.classList.remove('hidden');
+      },
+
+      closeNoticeModal() {
+        document.getElementById('notice-modal').classList.add('hidden');
+      },
+
+      confirmResetAll() {
+        const modal = document.getElementById('notice-modal');
+        document.getElementById('notice-modal-icon').innerText = "⚠️";
+        document.getElementById('notice-modal-title').innerText = "전체 기록 초기화";
+        document.getElementById('notice-modal-body').innerText = "모든 학생의 단어 기록과 꾸민 교실/동네 데이터를 초기화할까요?";
+        document.getElementById('notice-modal-actions').innerHTML = `
+          <button onclick="app.closeNoticeModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs">취소</button>
+          <button onclick="app.executeResetAll()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs">초기화 실행</button>
+        `;
+        modal.classList.remove('hidden');
+      },
+
+      executeResetAll() {
+        localStorage.removeItem('hangul_town_v2_students');
+        localStorage.removeItem('hangul_town_v2_last_student');
+        this.allStudentsData = {};
+        this.currentStudent = '학생1';
+        this.ensureStudentProfile(this.currentStudent);
+        this.closeNoticeModal();
+        this.toggleTeacherModal();
+        this.navigate('home');
+      },
+
+      // 다국어 번역 문자열 포맷 헬퍼
+      renderTranslationsBadges(translations) {
+        if (!translations) return '';
+        const flags = {
+          en: { flag: '🇺🇸', label: 'EN' },
+          zh: { flag: '🇨🇳', label: '中文' },
+          vi: { flag: '🇻🇳', label: 'VN' },
+          ru: { flag: '🇷🇺', label: 'RU' }
+        };
+        const keys = this.selectedLang === 'all' ? ['en', 'zh', 'vi', 'ru'] : [this.selectedLang];
+        return `
+          <div class="flex flex-wrap items-center justify-center gap-1.5 mt-2">
+            ${keys.map(k => `
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-900 text-xs font-bold">
+                <span>${flags[k].flag}</span>
+                <span>${translations[k]}</span>
+              </span>
+            `).join('')}
+          </div>
+        `;
+      },
+
+      exportAllToExcelCSV() {
+        const students = Object.keys(this.allStudentsData);
+        if (students.length === 0) {
+          this.showNotice("안내", "저장된 학생 데이터가 없습니다.", "📋");
+          return;
+        }
+
+        let csvContent = "\uFEFF";
+        csvContent += "학생이름,현재진급등급,보유별,카테고리,단어,완료여부,진행단계,오답횟수,힌트횟수,아이템배치여부,진단평가결과,최종기록일시\n";
+
+        students.forEach(studentName => {
+          const student = this.allStudentsData[studentName];
+          const rank = this.getStudentRankInfo(student).title;
+          VOCABULARY_DATA.forEach(vocab => {
+            const cat = CATEGORIES.find(c => c.id === vocab.categoryId);
+            const record = student.completedWords[vocab.id] || { step: 0, errors: 0, hints: 0, done: false };
+            const isPlaced = (student.placedItems || []).includes(vocab.id) ? "배치완료" : "미배치";
+            const row = [
+              `"${studentName}"`,
+              `"${rank}"`,
+              student.stars || 0,
+              `"${cat ? cat.title : ''}"`,
+              `"${vocab.word}"`,
+              record.done ? "완료" : "미완료",
+              record.step ? `${record.step}단계` : "시작전",
+              record.errors || 0,
+              record.hints || 0,
+              isPlaced,
+              `"${student.diagnosticResult || '미진단'}"`,
+              `"${student.lastUpdated || ''}"`
+            ];
+            csvContent += row.join(",") + "\n";
+          });
+        });
+
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const today = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `한글탐험대_학습기록_${today}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      },
+
+      navigate(view, wordIndex = null, categoryId = null) {
+        this.currentView = view;
+        if (categoryId) {
+          this.selectedCategoryId = categoryId;
+        }
+        if (view === 'study') {
+          if (wordIndex !== null) {
+            this.currentWordIndex = wordIndex;
+          }
+          const wordObj = VOCABULARY_DATA[this.currentWordIndex];
+          if (wordObj) this.selectedCategoryId = wordObj.categoryId;
+          this.currentStep = 1;
+        }
+        this.render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      selectCategory(catId) {
+        this.selectedCategoryId = catId;
+        this.render();
+      },
+
+      // 홈으로 나가지 않고 바로 다음 단어로 이동하는 기능
+      goToNextWordInStudy() {
+        const catWords = VOCABULARY_DATA
+          .map((item, idx) => ({ item, idx }))
+          .filter(x => x.item.categoryId === this.selectedCategoryId);
+
+        const curPos = catWords.findIndex(x => x.idx === this.currentWordIndex);
+        if (curPos !== -1 && curPos + 1 < catWords.length) {
+          this.navigate('study', catWords[curPos + 1].idx);
+        } else {
+          // 현재 카테고리의 마지막 단어이면 다음 카테고리의 첫 단어로 이동
+          const nextIdx = (this.currentWordIndex + 1) % VOCABULARY_DATA.length;
+          this.navigate('study', nextIdx);
+        }
+      },
+
+      toggleTeacherModal() {
+        const modal = document.getElementById('teacher-modal');
+        modal.classList.toggle('hidden');
+        if (!modal.classList.contains('hidden')) {
+          this.updateTeacherUI();
+        }
+      },
+
+      updateTeacherUI() {
+        const studentProgress = this.getCurrentStudentProgress();
+        const studentTitle = document.getElementById('teacher-selected-student-title');
+        if (studentTitle) studentTitle.innerText = this.currentStudent;
+
+        const studentsSummaryTable = document.getElementById('teacher-students-summary-table');
+        if (studentsSummaryTable) {
+          const names = Object.keys(this.allStudentsData);
+          studentsSummaryTable.innerHTML = names.map(name => {
+            const data = this.allStudentsData[name];
+            const rank = this.getStudentRankInfo(data);
+            const compWords = Object.keys(data.completedWords).filter(k => data.completedWords[k].done).length;
+            const totalErrors = Object.values(data.completedWords).reduce((acc, cur) => acc + (cur.errors || 0), 0);
+            const totalHints = Object.values(data.completedWords).reduce((acc, cur) => acc + (cur.hints || 0), 0);
+            const isCurrent = name === this.currentStudent;
+
+            return `
+              <tr class="hover:bg-slate-50 ${isCurrent ? 'bg-amber-50/60 font-bold' : ''}">
+                <td class="p-2.5 flex items-center gap-1.5 text-slate-800">
+                  <span>${isCurrent ? '👉' : '👤'}</span>
+                  <span>${name}</span>
+                </td>
+                <td class="p-2.5 text-center text-xs">${rank.title}</td>
+                <td class="p-2.5 text-center text-indigo-600 font-bold">${compWords} / ${VOCABULARY_DATA.length}</td>
+                <td class="p-2.5 text-center text-emerald-600 font-bold">${(data.placedItems || []).length}개</td>
+                <td class="p-2.5 text-center text-rose-600 font-bold">${totalErrors} / ${totalHints}</td>
+                <td class="p-2.5 text-slate-500 text-[11px]">${data.lastUpdated || '-'}</td>
+                <td class="p-2.5 text-right">
+                  <button onclick="app.setStudent('${name}'); app.updateTeacherUI();" 
+                          class="px-2.5 py-1 rounded-lg text-[11px] ${isCurrent ? 'bg-amber-500 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} transition">
+                    ${isCurrent ? '선택됨' : '조회'}
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        const tableBody = document.getElementById('teacher-record-table');
+        if (tableBody) {
+          tableBody.innerHTML = VOCABULARY_DATA.map(item => {
+            const cat = CATEGORIES.find(c => c.id === item.categoryId);
+            const record = studentProgress.completedWords[item.id] || { step: 0, errors: 0, hints: 0, done: false };
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="p-2.5 text-slate-500">${cat ? cat.shortTitle : ''}</td>
+                <td class="p-2.5 font-bold text-slate-800">${item.emoji} ${item.word}</td>
+                <td class="p-2.5 text-slate-600">${record.done ? '전체 완료 (7단계)' : (record.step ? `${record.step}단계 진행 중` : '시작 전')}</td>
+                <td class="p-2.5 text-center text-rose-600 font-bold">${record.errors || 0}</td>
+                <td class="p-2.5 text-center text-amber-600 font-bold">${record.hints || 0}</td>
+                <td class="p-2.5 text-right">
+                  <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${record.done ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">
+                    ${record.done ? '완료' : '학습중'}
+                  </span>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        const diagResult = document.getElementById('teacher-diagnostic-result');
+        if (diagResult) {
+          diagResult.innerHTML = studentProgress.diagnosticDone
+            ? `<strong>${this.currentStudent} 학생:</strong> ${studentProgress.diagnosticResult}`
+            : `아직 진단 평가를 진행하지 않았습니다.`;
+        }
+      },
+
+      render() {
+        const root = document.getElementById('app-root');
+        this.updateHeaderStudentName();
+        switch(this.currentView) {
+          case 'home':
+            root.innerHTML = this.renderHome();
+            break;
+          case 'diagnostic':
+            root.innerHTML = this.renderDiagnostic();
+            break;
+          case 'study':
+            root.innerHTML = this.renderStudy();
+            this.initStudyStep();
+            break;
+          case 'town':
+            root.innerHTML = this.renderTown();
+            break;
+        }
+      },
+
+      renderHome() {
+        const progress = this.getCurrentStudentProgress();
+        const rankInfo = this.getStudentRankInfo(progress);
+        const completedCount = Object.keys(progress.completedWords).filter(k => progress.completedWords[k].done).length;
+        const currentCategory = CATEGORIES.find(c => c.id === this.selectedCategoryId) || CATEGORIES[0];
+        const filteredWords = VOCABULARY_DATA
+          .map((item, globalIdx) => ({ ...item, globalIdx }))
+          .filter(item => item.categoryId === this.selectedCategoryId);
+
+        const firstWordIdx = filteredWords.length > 0 ? filteredWords[0].globalIdx : 0;
+
+        return `
+          <div class="space-y-5 fade-enter">
+            <!-- 상단 학생 상태 & 진급 배지 바 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="bg-white px-4 py-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-2xl">🎒</span>
+                  <div>
+                    <span class="text-[11px] text-slate-400 font-bold block">탐험가 이름</span>
+                    <span class="text-sm font-extrabold text-slate-800">${this.currentStudent} 학생</span>
+                  </div>
+                </div>
+                <button onclick="app.openStudentModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">변경</button>
+              </div>
+
+              <div class="bg-white px-4 py-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-2xl">🎖️</span>
+                  <div>
+                    <span class="text-[11px] text-slate-400 font-bold block">현재 나의 등급</span>
+                    <span class="text-sm font-extrabold text-indigo-700">${rankInfo.title}</span>
+                  </div>
+                </div>
+                <span class="text-xs font-bold text-slate-400">${completedCount}/${rankInfo.nextNeed}단어</span>
+              </div>
+
+              <div onclick="app.navigate('town')" class="bg-amber-50/90 hover:bg-amber-100/80 px-4 py-3.5 rounded-2xl border border-amber-200 shadow-sm flex items-center justify-between cursor-pointer transition">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-2xl">⭐</span>
+                  <div>
+                    <span class="text-[11px] text-amber-700 font-bold block">모은 탐험 별 (상점)</span>
+                    <span class="text-sm font-extrabold text-amber-900">별 ${progress.stars || 0}개 · 꾸미러 가기 →</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 메인 배너 -->
+            <div class="bg-gradient-to-br from-amber-400 via-orange-400 to-amber-500 rounded-3xl p-5 sm:p-7 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-5">
+              <div class="space-y-2.5 text-center sm:text-left">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 bg-white/20 backdrop-blur rounded-full text-xs font-bold">
+                  <span>✨</span> 한국어 기초 입문반 맞춤형
+                </div>
+                <h2 class="text-xl sm:text-2xl font-extrabold leading-snug">주제별로 단어를 배우고<br>우리 교실과 동네에 물건을 채워요!</h2>
+                <div class="pt-1 flex flex-wrap gap-2.5 justify-center sm:justify-start">
+                  <button onclick="app.navigate('study', ${firstWordIdx})" class="px-4 py-2.5 bg-white text-amber-700 hover:bg-amber-50 font-extrabold rounded-2xl shadow transition text-xs sm:text-sm flex items-center gap-1.5">
+                    <span>🚀 선택한 주제 바로 시작</span>
+                  </button>
+                  <button onclick="app.navigate('diagnostic')" class="px-4 py-2.5 bg-amber-700/50 hover:bg-amber-700/70 border border-white/30 text-white font-bold rounded-2xl transition text-xs sm:text-sm flex items-center gap-1.5">
+                    <span>🎯 실력 확인 (입문 5문항)</span>
+                  </button>
+                  <button onclick="app.navigate('town')" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow transition text-xs sm:text-sm flex items-center gap-1.5">
+                    <span>🏫 교실·동네 꾸미기 (${(progress.placedItems || []).length}개 배치됨)</span>
+                  </button>
+                </div>
+              </div>
+              <div onclick="app.navigate('town')" class="bg-white/15 hover:bg-white/25 cursor-pointer backdrop-blur-md p-4 rounded-3xl border border-white/25 text-center w-44 shrink-0 transition">
+                <span class="text-4xl block bounce-gentle mb-1">${currentCategory.icon}</span>
+                <span class="text-xs font-extrabold block text-white">${currentCategory.roomTitle}</span>
+                <span class="text-[11px] text-amber-100 mt-1 block">탭해서 공간 구경하기</span>
+              </div>
+            </div>
+
+            <!-- 주제별 카테고리 선택 탭 -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                  <span>📂</span> 1단계: 배울 주제(카테고리) 고르기
+                </h3>
+                <span class="text-xs text-slate-500">주제를 누르면 관련 단어만 모여요</span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                ${CATEGORIES.map(cat => {
+                  const isSelected = cat.id === this.selectedCategoryId;
+                  const catTotal = VOCABULARY_DATA.filter(v => v.categoryId === cat.id).length;
+                  const catDone = VOCABULARY_DATA.filter(v => v.categoryId === cat.id && progress.completedWords[v.id]?.done).length;
+                  return `
+                    <button onclick="app.selectCategory('${cat.id}')" 
+                            class="p-3.5 rounded-2xl border-2 text-left transition flex flex-col justify-between ${isSelected ? 'bg-amber-500 text-white border-amber-600 shadow-md scale-[1.02]' : 'bg-white text-slate-700 border-slate-200 hover:border-amber-300'}">
+                      <div class="flex items-center justify-between w-full mb-1.5">
+                        <span class="text-2xl">${cat.icon}</span>
+                        <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${isSelected ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'}">
+                          ${catDone}/${catTotal}
+                        </span>
+                      </div>
+                      <div class="font-extrabold text-xs sm:text-sm leading-tight">${cat.title}</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 선택된 카테고리의 단어 카드 그리드 -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between bg-white px-4 py-3 rounded-2xl border border-slate-200">
+                <div>
+                  <h4 class="font-extrabold text-slate-800 text-sm sm:text-base flex items-center gap-1.5">
+                    <span>${currentCategory.icon}</span>
+                    <span>${currentCategory.title}</span>
+                  </h4>
+                  <p class="text-xs text-slate-500">${currentCategory.desc}</p>
+                </div>
+                <button onclick="app.navigate('town', null, '${currentCategory.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs shrink-0">
+                  ${currentCategory.roomTitle} 보기 →
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${filteredWords.map(item => {
+                  const record = progress.completedWords[item.id] || { step: 0, done: false };
+                  return `
+                    <div onclick="app.navigate('study', ${item.globalIdx})" 
+                         class="bg-white p-4 rounded-2xl border-2 ${record.done ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200'} hover:border-amber-400 hover:shadow-md transition cursor-pointer flex items-center justify-between group">
+                      <div class="flex items-center gap-3.5 min-w-0">
+                        <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center text-3xl group-hover:scale-110 transition shrink-0">
+                          ${item.emoji}
+                        </div>
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-base sm:text-lg text-slate-800">${item.word}</span>
+                            <span class="text-[11px] font-bold text-slate-400">[${item.phoneticHint}]</span>
+                          </div>
+                          <p class="text-xs text-slate-600 font-medium truncate">${item.easyMeaning}</p>
+                          <div class="text-[11px] text-indigo-600 font-bold mt-0.5 truncate">
+                            🇺🇸 ${item.translations.en} · 🇨🇳 ${item.translations.zh} · 🇻🇳 ${item.translations.vi} · 🇷🇺 ${item.translations.ru}
+                          </div>
+                        </div>
+                      </div>
+                      <div class="text-right shrink-0 ml-2">
+                        ${record.done 
+                          ? `<span class="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-1.5 rounded-xl">⭐ 완료</span>` 
+                          : `<span class="text-xs font-bold text-amber-700 bg-amber-100/80 px-3 py-1.5 rounded-xl group-hover:bg-amber-500 group-hover:text-white transition">배우기 →</span>`
+                        }
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      renderDiagnostic() {
+        // 피드백 반영:
+        // 1) 한 글자 소리는 못 알아듣지 않도록 "가방 할 때 '가'를 찾아보세요"처럼 명확한 맥락 음성 제공
+        // 2) 그림 고르기에서는 글자('우산')를 숨기고 오직 그림(이모지)만 크게 제시
+        // 3) 1~5단계 난이도가 갑자기 뛰지 않고 기초 눈높이로 고르게 진행
+        const questions = [
+          {
+            stepNum: 1,
+            type: "listening",
+            title: "소리를 잘 듣고, 첫 글자 '가'를 찾아보세요.",
+            subHint: "💡 '가방' 할 때 첫 글자 '가'예요.",
+            audioText: "가. 가방 할 때, 가.",
+            target: "가",
+            options: ["가", "나", "다", "마"]
+          },
+          {
+            stepNum: 2,
+            type: "picture_only",
+            title: "단어 '우산'에 알맞은 그림을 골라보세요.",
+            subHint: "💡 글씨 없이 그림만 보고 골라보세요.",
+            audioText: "우산. 비가 올 때 쓰는 우산.",
+            targetWord: "우산",
+            options: [
+              { emoji: "☂️", correct: true },
+              { emoji: "✏️", correct: false },
+              { emoji: "🍎", correct: false },
+              { emoji: "🎒", correct: false }
+            ]
+          },
+          {
+            stepNum: 3,
+            type: "word_match",
+            title: "그림과 소리를 보고 알맞은 단어를 골라보세요.",
+            subHint: "💡 책을 놓고 공부하는 가구예요.",
+            audioText: "책상",
+            emoji: "🟫🪑",
+            options: [
+              { label: "책상", correct: true },
+              { label: "우유", correct: false },
+              { label: "나무", correct: false }
+            ]
+          },
+          {
+            stepNum: 4,
+            type: "typing",
+            title: "화면에 보이는 쉬운 단어를 키보드로 따라 쳐보세요.",
+            subHint: "💡 천천히 보고 똑같이 입력한 뒤 '확인'을 누르세요.",
+            audioText: "나무",
+            emoji: "🌳",
+            target: "나무"
+          },
+          {
+            stepNum: 5,
+            type: "sentence_picture",
+            title: "'물을 마셔요'에 알맞은 그림을 골라보세요.",
+            subHint: "💡 짧은 문장의 뜻을 그림으로 찾아보세요.",
+            audioText: "물을 마셔요",
+            targetSentence: "물을 마셔요",
+            options: [
+              { emoji: "💧🥤", desc: "컵에 담긴 물", correct: true },
+              { emoji: "🚲🌳", desc: "공원 자전거", correct: false },
+              { emoji: "✏️📓", desc: "연필과 공책", correct: false }
+            ]
+          }
+        ];
+
+        const q = questions[this.diagnosticStep];
+        if (!q) {
+          const progress = this.getCurrentStudentProgress();
+          const rec = this.diagnosticScore <= 2 
+            ? "기초 입문 추천: [학교에서 공부해요] 천천히 듣기 모드로 시작해요!" 
+            : "생활 어휘 추천: 원하는 주제를 골라 단어와 문장 만들기를 시작해요!";
+          progress.diagnosticDone = true;
+          progress.diagnosticResult = `${this.diagnosticScore}/5점 (${rec})`;
+          this.saveAllStudentsData();
+
+          return `
+            <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-lg mx-auto text-center border border-slate-200 shadow-xl fade-enter space-y-4">
+              <div class="text-5xl">🎉</div>
+              <h2 class="text-xl font-extrabold text-slate-800">${this.currentStudent} 학생 실력 확인 완료!</h2>
+              <p class="text-sm text-slate-600">총 5문제 중 <strong class="text-amber-600">${this.diagnosticScore}문제</strong>를 잘 해결했어요.</p>
+              
+              <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-left space-y-1.5">
+                <span class="text-xs font-bold text-amber-700 block">선생님 추천 학습 가이드</span>
+                <p class="text-sm font-extrabold text-slate-800">${rec}</p>
+              </div>
+
+              <div class="pt-2 flex gap-3 justify-center">
+                <button onclick="app.diagnosticStep = 0; app.diagnosticScore = 0; app.navigate('home')" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold rounded-xl transition">
+                  주제 고르러 가기
+                </button>
+                <button onclick="app.diagnosticStep = 0; app.diagnosticScore = 0; app.navigate('study', 0)" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold rounded-xl transition shadow-md">
+                  학교 단어부터 시작 →
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        // 문제 진입 시 자동으로 또박또박 소리 재생
+        setTimeout(() => this.speak(q.audioText, true), 150);
+
+        return `
+          <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-xl mx-auto border border-slate-200 shadow-xl fade-enter space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <span class="text-xs font-extrabold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+                🎯 기초 실력 확인 (${q.stepNum} / ${questions.length})
+              </span>
+              <button onclick="app.diagnosticStep = 0; app.navigate('home')" class="text-xs font-bold text-slate-400 hover:text-slate-600">✕ 닫기</button>
+            </div>
+
+            <div class="space-y-2 text-center">
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-800">${q.title}</h3>
+              <p class="text-xs text-slate-500">${q.subHint}</p>
+              <div class="pt-2 flex justify-center">
+                <button onclick="app.speak('${q.audioText}', true)" class="px-4 py-2 rounded-xl bg-amber-100 text-amber-900 hover:bg-amber-200 font-extrabold text-xs flex items-center gap-1.5 transition shadow-sm">
+                  <span>🔊 소리 크게 다시 듣기</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              ${q.type === 'listening' ? `
+                <div class="grid grid-cols-2 gap-3">
+                  ${q.options.map(opt => `
+                    <button onclick="app.handleDiagnosticAnswer(${opt === q.target})" class="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 hover:border-amber-500 hover:bg-amber-50 font-black text-3xl text-slate-800 transition">
+                      ${opt}
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              ${q.type === 'picture_only' ? `
+                <div class="text-center mb-3">
+                  <span class="inline-block px-5 py-2 rounded-2xl bg-slate-100 text-2xl font-black text-slate-800">${q.targetWord}</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  ${q.options.map(opt => `
+                    <button onclick="app.handleDiagnosticAnswer(${opt.correct})" class="p-6 rounded-2xl bg-slate-50 border-2 border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-5xl flex items-center justify-center transition">
+                      ${opt.emoji}
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              ${q.type === 'word_match' ? `
+                <div class="text-center text-5xl mb-3">${q.emoji}</div>
+                <div class="grid grid-cols-3 gap-2.5">
+                  ${q.options.map(opt => `
+                    <button onclick="app.handleDiagnosticAnswer(${opt.correct})" class="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 hover:border-amber-500 hover:bg-amber-50 font-extrabold text-lg text-slate-800 transition">
+                      ${opt.label}
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              ${q.type === 'sentence_picture' ? `
+                <div class="text-center mb-3">
+                  <span class="inline-block px-5 py-2 rounded-2xl bg-slate-100 text-xl font-black text-slate-800">"${q.targetSentence}"</span>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                  ${q.options.map(opt => `
+                    <button onclick="app.handleDiagnosticAnswer(${opt.correct})" class="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 hover:border-amber-500 hover:bg-amber-50 flex flex-col items-center gap-2 transition">
+                      <span class="text-4xl">${opt.emoji}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              ${q.type === 'typing' ? `
+                <div class="space-y-3 max-w-sm mx-auto">
+                  <div class="text-center p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                    <div class="text-4xl mb-1">${q.emoji}</div>
+                    <span class="text-3xl font-black text-slate-800 tracking-wider">${q.target}</span>
+                  </div>
+                  <input id="diag-typing-input" type="text" placeholder="여기에 '나무'를 쳐보세요" 
+                         class="w-full text-center text-xl font-bold p-3.5 border-2 border-slate-300 rounded-2xl focus:border-amber-500 focus:outline-none"
+                         autocomplete="off" />
+                  <button onclick="app.checkDiagnosticTyping('${q.target}')" class="w-full py-3 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-2xl transition shadow-md text-sm">
+                    확인
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      },
+
+      handleDiagnosticAnswer(isCorrect) {
+        if (isCorrect) this.diagnosticScore++;
+        this.diagnosticStep++;
+        this.render();
+      },
+
+      checkDiagnosticTyping(target) {
+        const input = document.getElementById('diag-typing-input');
+        if (!input) return;
+        if (input.value.trim() === target) {
+          this.diagnosticScore++;
+        }
+        this.diagnosticStep++;
+        this.render();
+      },
+
+      renderStudy() {
+        const wordObj = VOCABULARY_DATA[this.currentWordIndex];
+        const cat = CATEGORIES.find(c => c.id === wordObj.categoryId);
+        const stepLabels = [
+          "1. 그림과 다국어 뜻 보기", 
+          "2. 천천히 소리 듣기", 
+          "3. 다국어 뜻·그림 찾기", 
+          "4. 글자 보고 따라 치기", 
+          "5. 기억해서 스스로 치기", 
+          "6. 어순대로 문장 만들기",
+          "7. 만든 문장 따라 치기"
+        ];
+
+        return `
+          <div class="bg-white rounded-3xl p-4 sm:p-7 border border-slate-200 shadow-xl fade-enter space-y-5">
+            <!-- 상단 헤더: 카테고리 표시, 단계 표시, 바로 다음 단어 이동 버튼 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+              <div class="flex items-center gap-2">
+                <button onclick="app.navigate('home')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1 transition">
+                  <span>← 주제 목록</span>
+                </button>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">${cat ? cat.shortTitle : ''}</span>
+                    <h2 class="text-base font-extrabold text-slate-800">${wordObj.emoji} ${wordObj.word}</h2>
+                  </div>
+                  <span class="text-xs text-indigo-600 font-bold block mt-0.5">${stepLabels[this.currentStep - 1]}</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <!-- 7단계 인디케이터 -->
+                <div class="hidden sm:flex items-center gap-1">
+                  ${[1, 2, 3, 4, 5, 6, 7].map(s => `
+                    <div class="h-2 rounded-full transition-all ${s === this.currentStep ? 'bg-amber-500 w-7' : s < this.currentStep ? 'bg-emerald-500 w-4' : 'bg-slate-200 w-4'}"></div>
+                  `).join('')}
+                </div>
+                <button onclick="app.goToNextWordInStudy()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs transition" title="홈으로 가지 않고 다음 단어로 바로 넘어갑니다">
+                  다음 단어 ⏭️
+                </button>
+              </div>
+            </div>
+
+            <!-- 메인 학습 영역 -->
+            <div id="study-content-area" class="min-h-[270px] flex flex-col justify-center">
+              <!-- 단계별 콘텐츠 -->
+            </div>
+
+            <!-- 하단 온스크린 가상 키보드 (4, 5, 7단계 타이핑 시 표시) -->
+            <div id="virtual-keyboard-container" class="${[4, 5, 7].includes(this.currentStep) ? 'block' : 'hidden'} border-t border-slate-100 pt-4">
+            </div>
+          </div>
+        `;
+      },
+
+      initStudyStep() {
+        const container = document.getElementById('study-content-area');
+        const wordObj = VOCABULARY_DATA[this.currentWordIndex];
+        const progress = this.getCurrentStudentProgress();
+
+        if (!progress.completedWords[wordObj.id]) {
+          progress.completedWords[wordObj.id] = { step: 1, errors: 0, hints: 0, done: false };
+        }
+        progress.completedWords[wordObj.id].step = this.currentStep;
+        this.saveAllStudentsData();
+
+        // 1단계: 그림 + 쉬운 뜻 + 다국어 번역 보기
+        if (this.currentStep === 1) {
+          container.innerHTML = `
+            <div class="text-center space-y-4 fade-enter">
+              <div class="w-28 h-28 mx-auto rounded-3xl bg-amber-50 border-2 border-amber-200 flex items-center justify-center text-6xl shadow-inner bounce-gentle">
+                ${wordObj.emoji}
+              </div>
+              <div class="space-y-1">
+                <span class="text-xs text-amber-700 font-bold">천천히 읽기: [ ${wordObj.phoneticHint} ]</span>
+                <h3 class="text-3xl sm:text-4xl font-black text-slate-800 tracking-wide">${wordObj.word}</h3>
+                <p class="text-sm font-bold text-slate-600 pt-1">${wordObj.easyMeaning}</p>
+                ${this.renderTranslationsBadges(wordObj.translations)}
+              </div>
+              <div class="pt-3 flex justify-center gap-2">
+                <button onclick="app.speak('${wordObj.word}', true)" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl text-xs sm:text-sm">
+                  🔊 소리 듣기
+                </button>
+                <button onclick="app.nextStep();" class="px-7 py-3 bg-amber-500 hover:bg-amber-600 text-white font-extrabold rounded-2xl shadow-lg shadow-amber-200 transition text-sm inline-flex items-center gap-2">
+                  <span>다음: 발음 연습</span>
+                  <span>→</span>
+                </button>
+              </div>
+            </div>
+          `;
+          this.speak(wordObj.word, true);
+
+        // 2단계: 천천히 듣기 & 보통 듣기 비교
+        } else if (this.currentStep === 2) {
+          container.innerHTML = `
+            <div class="text-center space-y-5 fade-enter">
+              <div class="w-24 h-24 mx-auto rounded-full bg-indigo-50 border-2 border-indigo-200 flex items-center justify-center text-5xl">
+                🔊
+              </div>
+              <div class="space-y-1">
+                <p class="text-xs text-indigo-600 font-bold">소리를 듣고 입으로 따라 읽어 보세요</p>
+                <h3 class="text-3xl font-black text-slate-800">${wordObj.word} <span class="text-base font-bold text-slate-400">[${wordObj.phoneticHint}]</span></h3>
+                ${this.renderTranslationsBadges(wordObj.translations)}
+              </div>
+              <div class="flex justify-center gap-2.5">
+                <button onclick="app.speak('${wordObj.word}', true)" class="px-4 py-2.5 bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold rounded-xl text-xs flex items-center gap-1.5 transition">
+                  <span>🐢 천천히 듣기</span>
+                </button>
+                <button onclick="app.speak('${wordObj.word}', false)" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs flex items-center gap-1.5 transition">
+                  <span>🐇 보통 속도로 듣기</span>
+                </button>
+              </div>
+              <div class="pt-2">
+                <button onclick="app.nextStep()" class="px-7 py-3 bg-amber-500 hover:bg-amber-600 text-white font-extrabold rounded-2xl shadow-lg shadow-amber-200 transition text-sm inline-flex items-center gap-2">
+                  <span>다음: 뜻 확인하기</span>
+                  <span>→</span>
+                </button>
+              </div>
+            </div>
+          `;
+          this.speak(wordObj.word, true);
+
+        // 3단계: 다국어 번역과 쉬운 뜻을 보고 알맞은 단어 고르기
+        } else if (this.currentStep === 3) {
+          const options = [
+            { text: wordObj.word, correct: true, emoji: wordObj.emoji },
+            ...wordObj.distractors.map(d => {
+              const match = VOCABULARY_DATA.find(v => v.word === d);
+              return { text: d, correct: false, emoji: match ? match.emoji : "❔" };
+            })
+          ].sort(() => Math.random() - 0.5);
+
+          container.innerHTML = `
+            <div class="space-y-4 fade-enter">
+              <div class="text-center space-y-1.5 bg-slate-50 p-4 rounded-2xl border border-slate-200 max-w-lg mx-auto">
+                <span class="text-xs text-slate-400 font-bold block">뜻과 번역을 보고 알맞은 한국어 단어를 고르세요</span>
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-800">"${wordObj.easyMeaning}"</h3>
+                ${this.renderTranslationsBadges(wordObj.translations)}
+              </div>
+              
+              <div class="grid grid-cols-2 gap-3 max-w-md mx-auto">
+                ${options.map(opt => `
+                  <button onclick="app.checkMeaningChoice(${opt.correct}, this)" class="choice-btn p-4 rounded-2xl bg-white border-2 border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 flex flex-col items-center gap-1.5 transition group shadow-sm">
+                    <span class="text-3xl group-hover:scale-110 transition">${opt.emoji}</span>
+                    <span class="text-base font-extrabold text-slate-800">${opt.text}</span>
+                  </button>
+                `).join('')}
+              </div>
+
+              <div id="meaning-feedback" class="text-center text-xs font-bold min-h-[20px]"></div>
+            </div>
+          `;
+
+        // 4단계: 글자 보고 따라 입력하기
+        } else if (this.currentStep === 4) {
+          this.setupTypingScreen(wordObj.word, false, "글자를 보면서 노란색으로 빛나는 자판을 따라 쳐보세요.");
+
+        // 5단계: 기억해서 입력하기
+        } else if (this.currentStep === 5) {
+          this.setupTypingScreen(wordObj.word, true, "글자를 가렸어요! 그림과 다국어 뜻을 보고 입력해 보세요.");
+
+        // 6단계 (신설): 단어 카드를 눌러 문장 직접 만들어 보기 (어순 배열)
+        } else if (this.currentStep === 6) {
+          this.sentenceBuiltWords = [];
+          this.renderSentenceBuilderStep(wordObj);
+
+        // 7단계: 만든 문장을 키보드로 직접 쳐보기
+        } else if (this.currentStep === 7) {
+          this.setupTypingScreen(wordObj.sentence, false, "방금 내가 만든 문장을 키보드로 직접 입력해 보세요!");
+        }
+      },
+
+      // 6단계: 문장 만들기 (어순 조합 활동)
+      renderSentenceBuilderStep(wordObj) {
+        const container = document.getElementById('study-content-area');
+        const targetWords = wordObj.sentence.split(' ');
+        // 정답 어절들과 오답 어절을 섞어서 카드 제시
+        const allCards = [...new Set([...targetWords, ...(wordObj.sentenceChunks || [])])];
+        const shuffledCards = allCards.sort(() => Math.random() - 0.5);
+
+        container.innerHTML = `
+          <div class="space-y-4 fade-enter max-w-lg mx-auto w-full">
+            <div class="text-center space-y-1">
+              <span class="text-xs font-extrabold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">🧩 문장 만들기 연습</span>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-800 pt-1">소리를 듣고 순서대로 단어 카드를 눌러 문장을 완성하세요!</h3>
+              <button onclick="app.speak('${wordObj.sentence}', true)" class="mt-1 px-3.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold inline-flex items-center gap-1">
+                <span>🔊 문장 소리 듣기: "${wordObj.sentence}"</span>
+              </button>
+            </div>
+
+            <!-- 내가 조립 중인 문장 슬롯 -->
+            <div id="sentence-built-box" class="min-h-[68px] p-4 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 flex items-center justify-center flex-wrap gap-2">
+              <span class="text-xs text-slate-400 font-semibold">아래 단어 카드를 순서대로 눌러보세요</span>
+            </div>
+
+            <!-- 선택할 수 있는 어절 카드들 -->
+            <div class="flex flex-wrap justify-center gap-2.5 pt-1">
+              ${shuffledCards.map(chunk => `
+                <button onclick="app.pickSentenceChunk('${chunk}', '${wordObj.sentence}')" 
+                        class="px-4 py-3 rounded-2xl bg-white border-2 border-slate-200 hover:border-amber-500 hover:bg-amber-50 font-extrabold text-base text-slate-800 shadow-sm transition active:scale-95">
+                  ${chunk}
+                </button>
+              `).join('')}
+            </div>
+
+            <div id="sentence-builder-feedback" class="text-center text-xs font-bold min-h-[22px]"></div>
+
+            <div class="flex justify-center gap-2 pt-1">
+              <button onclick="app.resetSentenceBuilder('${wordObj.sentence}')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">
+                🔄 다시 놓기
+              </button>
+            </div>
+          </div>
+        `;
+        this.speak(wordObj.sentence, true);
+      },
+
+      pickSentenceChunk(chunk, targetSentence) {
+        const targetArr = targetSentence.split(' ');
+        this.sentenceBuiltWords.push(chunk);
+        this.speak(chunk, false);
+
+        const box = document.getElementById('sentence-built-box');
+        const feedback = document.getElementById('sentence-builder-feedback');
+
+        box.innerHTML = this.sentenceBuiltWords.map(w => `
+          <span class="px-3.5 py-2 rounded-xl bg-amber-500 text-white font-extrabold text-base shadow-sm">${w}</span>
+        `).join('');
+
+        // 목표 어절 개수만큼 골랐을 때 정답 체크
+        if (this.sentenceBuiltWords.length === targetArr.length) {
+          const builtStr = this.sentenceBuiltWords.join(' ');
+          if (builtStr === targetSentence) {
+            feedback.innerHTML = `<span class="text-emerald-600">🎉 멋져요! 문장을 바르게 만들었어요!</span>`;
+            this.speak(targetSentence, false);
+            setTimeout(() => this.nextStep(), 850);
+          } else {
+            feedback.innerHTML = `<span class="text-rose-600">순서가 조금 달라요. 정답: "${targetSentence}" — 다시 눌러보세요!</span>`;
+            setTimeout(() => this.resetSentenceBuilder(targetSentence), 1100);
+          }
+        }
+      },
+
+      resetSentenceBuilder() {
+        this.sentenceBuiltWords = [];
+        const box = document.getElementById('sentence-built-box');
+        const feedback = document.getElementById('sentence-builder-feedback');
+        if (box) box.innerHTML = `<span class="text-xs text-slate-400 font-semibold">아래 단어 카드를 순서대로 눌러보세요</span>`;
+        if (feedback) feedback.innerText = "";
+      },
+
+      setupTypingScreen(targetText, isHidden, guideNotice) {
+        const container = document.getElementById('study-content-area');
+        const wordObj = VOCABULARY_DATA[this.currentWordIndex];
+
+        container.innerHTML = `
+          <div class="space-y-3.5 fade-enter">
+            <div class="text-center space-y-1">
+              <p class="text-xs text-amber-700 font-extrabold">${guideNotice}</p>
+              <div class="flex items-center justify-center gap-2 pt-1">
+                <span class="text-3xl">${wordObj.emoji}</span>
+                <button onclick="app.speak('${targetText}', true)" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold flex items-center gap-1 transition">
+                  <span>🔊 소리 듣기</span>
+                </button>
+              </div>
+              ${this.renderTranslationsBadges(wordObj.translations)}
+            </div>
+
+            <!-- 목표 텍스트 또는 힌트 박스 -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-center max-w-md mx-auto">
+              ${isHidden ? `
+                <div class="flex items-center justify-center gap-2">
+                  <span class="text-2xl font-black text-slate-400">❓ ❓</span>
+                  <button onclick="app.revealHint('${targetText}')" class="px-3 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold hover:bg-amber-200 transition">
+                    💡 글자 힌트 보기
+                  </button>
+                </div>
+                <div id="hidden-hint-display" class="text-base font-extrabold text-amber-700 mt-1.5 hidden">정답 힌트: ${targetText}</div>
+              ` : `
+                <div class="text-2xl sm:text-3xl font-black text-slate-800 tracking-wider">
+                  ${targetText}
+                </div>
+              `}
+            </div>
+
+            <!-- 입력창 -->
+            <div class="max-w-md mx-auto space-y-2">
+              <input id="typing-input-box" 
+                     type="text" 
+                     placeholder="여기에 입력하세요" 
+                     class="w-full text-center text-xl sm:text-2xl font-extrabold py-3 px-4 border-2 border-slate-300 rounded-2xl focus:border-amber-500 focus:outline-none transition shadow-sm bg-white"
+                     autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+
+              <div id="typing-feedback-msg" class="text-center text-xs font-bold min-h-[22px] text-slate-500">
+                노란색으로 표시된 자판을 보고 천천히 친 뒤 '확인'을 누르세요.
+              </div>
+
+              <button id="submit-typing-btn" 
+                      onclick="app.verifyTyping('${targetText}')" 
+                      class="w-full py-3 bg-amber-500 hover:bg-amber-600 text-white font-extrabold rounded-xl text-sm transition shadow-md">
+                확인 (Enter)
+              </button>
+            </div>
+          </div>
+        `;
+
+        this.renderVirtualKeyboard();
+        this.attachIMEEventListeners(targetText);
+      },
+
+      attachIMEEventListeners(targetText) {
+        const input = document.getElementById('typing-input-box');
+        if (!input) return;
+
+        input.addEventListener('compositionstart', () => {
+          this.isComposing = true;
+        });
+
+        input.addEventListener('compositionend', () => {
+          this.isComposing = false;
+          this.updateKeyboardHighlight(targetText, input.value);
+        });
+
+        input.addEventListener('input', () => {
+          this.updateKeyboardHighlight(targetText, input.value);
+        });
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            if (e.isComposing || this.isComposing) return;
+            e.preventDefault();
+            this.verifyTyping(targetText);
+          }
+        });
+
+        setTimeout(() => input.focus(), 80);
+        this.updateKeyboardHighlight(targetText, "");
+      },
+
+      revealHint(targetText) {
+        const hintEl = document.getElementById('hidden-hint-display');
+        if (hintEl) hintEl.classList.remove('hidden');
+        const wordObj = VOCABULARY_DATA[this.currentWordIndex];
+        const progress = this.getCurrentStudentProgress();
+        progress.completedWords[wordObj.id].hints = (progress.completedWords[wordObj.id].hints || 0) + 1;
+        progress.totalHints++;
+        this.saveAllStudentsData();
+      },
+
+      verifyTyping(targetText) {
+        const input = document.getElementById('typing-input-box');
+        const feedback = document.getElementById('typing-feedback-msg');
+        if (!input || !feedback) return;
+
+        const userVal = input.value.trim();
+        const expectedVal = targetText.trim();
+        const wordObj = VOCABULARY_DATA[this.currentWordIndex];
+        const progress = this.getCurrentStudentProgress();
+
+        if (userVal === expectedVal) {
+          feedback.innerHTML = `<span class="text-emerald-600">🎉 참 잘했어요! 정확하게 입력했습니다!</span>`;
+          this.speak("참 잘했어요!", false);
+          input.disabled = true;
+
+          setTimeout(() => {
+            if (this.currentStep < 7) {
+              this.nextStep();
+            } else {
+              this.completeWordLearning();
+            }
+          }, 650);
+        } else {
+          progress.completedWords[wordObj.id].errors = (progress.completedWords[wordObj.id].errors || 0) + 1;
+          this.saveAllStudentsData();
+
+          const jamos = HANGUL.decomposeString(expectedVal).map(k => k.label).join(' → ');
+          feedback.innerHTML = `
+            <span class="text-amber-800 bg-amber-50 px-3 py-1 rounded-lg border border-amber-200 inline-block">
+              ⚠️ 천천히 다시 쳐볼까요? 정답: <strong>"${expectedVal}"</strong> (자판 순서: ${jamos})
+            </span>
+          `;
+          this.speak("다시 한번 천천히 쳐보세요.", false);
+          input.focus();
+        }
+      },
+
+      checkMeaningChoice(isCorrect, btnEl) {
+        const feedback = document.getElementById('meaning-feedback');
+        const allBtns = document.querySelectorAll('.choice-btn');
+        allBtns.forEach(b => b.disabled = true);
+
+        if (isCorrect) {
+          btnEl.classList.add('border-emerald-500', 'bg-emerald-50');
+          feedback.innerHTML = `<span class="text-emerald-600">정답입니다! 뜻을 잘 이해했어요!</span>`;
+          this.speak("정답입니다!", false);
+          setTimeout(() => this.nextStep(), 750);
+        } else {
+          btnEl.classList.add('border-rose-400', 'bg-rose-50');
+          feedback.innerHTML = `<span class="text-rose-600">아쉬워요! 다시 골라보세요.</span>`;
+          const wordObj = VOCABULARY_DATA[this.currentWordIndex];
+          const progress = this.getCurrentStudentProgress();
+          progress.completedWords[wordObj.id].errors = (progress.completedWords[wordObj.id].errors || 0) + 1;
+          this.saveAllStudentsData();
+
+          setTimeout(() => {
+            allBtns.forEach(b => b.disabled = false);
+            btnEl.classList.remove('border-rose-400', 'bg-rose-50');
+            feedback.innerText = "";
+          }, 950);
+        }
+      },
+
+      nextStep() {
+        this.currentStep++;
+        this.render();
+      },
+
+      completeWordLearning() {
+        const wordObj = VOCABULARY_DATA[this.currentWordIndex];
+        const cat = CATEGORIES.find(c => c.id === wordObj.categoryId);
+        const progress = this.getCurrentStudentProgress();
+        const wasAlreadyDone = progress.completedWords[wordObj.id]?.done;
+
+        progress.completedWords[wordObj.id].done = true;
+        // 별 포인트 보상 및 해당 단어 물건 자동 배치
+        if (!wasAlreadyDone) {
+          progress.stars = (progress.stars || 0) + 2;
+        }
+        if (!progress.placedItems) progress.placedItems = [];
+        if (!progress.placedItems.includes(wordObj.id)) {
+          progress.placedItems.push(wordObj.id);
+        }
+        this.saveAllStudentsData();
+
+        const rankInfo = this.getStudentRankInfo(progress);
+        const container = document.getElementById('study-content-area');
+
+        container.innerHTML = `
+          <div class="text-center space-y-5 fade-enter py-3">
+            <div class="w-24 h-24 mx-auto rounded-3xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center text-5xl bounce-gentle shadow-md">
+              ${wordObj.itemSpot.emoji}
+            </div>
+            <div class="space-y-1.5">
+              <span class="text-xs font-extrabold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">
+                ⭐ 탐험 별 +2개 획득! · ${rankInfo.title}
+              </span>
+              <h3 class="text-2xl font-black text-slate-800">'${wordObj.word}' 마스터 완료!</h3>
+              <p class="text-xs sm:text-sm text-slate-600">
+                <strong>[${cat ? cat.roomTitle : '우리 동네'}]</strong> 공간에 <strong>'${wordObj.itemSpot.name}'</strong> 아이템이 놓였습니다!
+              </p>
+            </div>
+
+            <!-- 홈으로 나가지 않고 바로 다음 단어로 이어가는 핵심 버튼 -->
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+              <button onclick="app.goToNextWordInStudy()" class="px-7 py-3.5 bg-amber-500 hover:bg-amber-600 text-white font-extrabold rounded-2xl text-sm transition shadow-lg shadow-amber-200 flex items-center gap-2">
+                <span>⏭️ 다음 단어 바로 배우기</span>
+              </button>
+              <button onclick="app.navigate('town', null, '${wordObj.categoryId}')" class="px-5 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl text-xs sm:text-sm transition shadow-md">
+                🏫 꾸민 공간 보러 가기
+              </button>
+              <button onclick="app.navigate('home')" class="px-4 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl text-xs sm:text-sm transition">
+                📂 주제 목록
+              </button>
+            </div>
+          </div>
+        `;
+        this.speak(`${wordObj.word} 공부를 마쳤습니다! 다음 단어로 바로 넘어가 볼까요?`, false);
+      },
+
+      renderVirtualKeyboard() {
+        const kbContainer = document.getElementById('virtual-keyboard-container');
+        if (!kbContainer) return;
+
+        const rows = [
+          [
+            { code: 'q', ko: 'ㅂ' }, { code: 'w', ko: 'ㅈ' }, { code: 'e', ko: 'ㄷ' }, { code: 'r', ko: 'ㄱ' }, { code: 't', ko: 'ㅅ' },
+            { code: 'y', ko: 'ㅛ' }, { code: 'u', ko: 'ㅕ' }, { code: 'i', ko: 'ㅑ' }, { code: 'o', ko: 'ㅐ' }, { code: 'p', ko: 'ㅔ' }
+          ],
+          [
+            { code: 'a', ko: 'ㅁ' }, { code: 's', ko: 'ㄴ' }, { code: 'd', ko: 'ㅇ' }, { code: 'f', ko: 'ㄹ' }, { code: 'g', ko: 'ㅎ' },
+            { code: 'h', ko: 'ㅗ' }, { code: 'j', ko: 'ㅓ' }, { code: 'k', ko: 'ㅏ' }, { code: 'l', ko: 'ㅣ' }
+          ],
+          [
+            { code: 'z', ko: 'ㅋ' }, { code: 'x', ko: 'ㅌ' }, { code: 'c', ko: 'ㅊ' }, { code: 'v', ko: 'ㅍ' },
+            { code: 'b', ko: 'ㅠ' }, { code: 'n', ko: 'ㅜ' }, { code: 'm', ko: 'ㅡ' },
+            { code: 'backspace', ko: '⌫ 지우기', isSpecial: true }
+          ]
+        ];
+
+        let html = `
+          <div class="space-y-1.5 max-w-lg mx-auto bg-slate-200/80 p-2.5 rounded-2xl shadow-inner">
+            <div class="flex justify-between items-center px-1 mb-1 text-[11px] text-slate-600 font-bold">
+              <span>💡 노란색으로 빛나는 글자 키를 누르세요</span>
+              <span>화면을 터치해도 입력돼요</span>
+            </div>
+        `;
+
+        rows.forEach(row => {
+          html += `<div class="flex justify-center gap-1">`;
+          row.forEach(key => {
+            const isSpecial = key.isSpecial;
+            html += `
+              <button type="button" 
+                      id="key-${key.code}" 
+                      onclick="app.handleVirtualKeyClick('${key.code}', '${key.ko}')"
+                      class="key-cap ${isSpecial ? 'px-3 text-xs bg-slate-300 text-slate-800' : 'w-8 sm:w-10 h-10 bg-white text-slate-800'} font-extrabold rounded-lg border border-slate-300 text-sm flex flex-col items-center justify-center shadow-sm">
+                <span>${key.ko}</span>
+              </button>
+            `;
+          });
+          html += `</div>`;
+        });
+
+        html += `
+            <div class="flex justify-center gap-1.5 pt-1">
+              <button type="button" 
+                      id="key-Space" 
+                      onclick="app.handleVirtualKeyClick('Space', ' ')"
+                      class="key-cap flex-1 max-w-xs h-9 bg-white text-slate-700 font-bold rounded-lg border border-slate-300 text-xs shadow-sm flex items-center justify-center">
+                띄어쓰기 (Space)
+              </button>
+            </div>
+          </div>
+        `;
+
+        kbContainer.innerHTML = html;
+      },
+
+      handleVirtualKeyClick(code, koChar) {
+        const input = document.getElementById('typing-input-box');
+        if (!input) return;
+
+        if (code === 'backspace') {
+          input.value = input.value.slice(0, -1);
+        } else if (code === 'Space') {
+          input.value += ' ';
+        } else {
+          input.value += koChar;
+        }
+        input.dispatchEvent(new Event('input'));
+        input.focus();
+      },
+
+      updateKeyboardHighlight(targetText, currentVal) {
+        document.querySelectorAll('.key-cap').forEach(el => el.classList.remove('key-highlight'));
+
+        const targetDecomposed = HANGUL.decomposeString(targetText);
+        const currentDecomposed = HANGUL.decomposeString(currentVal);
+
+        const nextIndex = currentDecomposed.length;
+        if (nextIndex < targetDecomposed.length) {
+          const nextTarget = targetDecomposed[nextIndex];
+          let targetEl = document.getElementById(`key-${nextTarget.key}`);
+          if (!targetEl && nextTarget.key.toLowerCase()) {
+            targetEl = document.getElementById(`key-${nextTarget.key.toLowerCase()}`);
+          }
+          if (targetEl) targetEl.classList.add('key-highlight');
+        }
+      },
+
+      buyOrPlaceItem(vocabId) {
+        const progress = this.getCurrentStudentProgress();
+        const vocab = VOCABULARY_DATA.find(v => v.id === vocabId);
+        if (!vocab) return;
+
+        if (!progress.placedItems) progress.placedItems = [];
+        if (progress.placedItems.includes(vocabId)) {
+          this.speak(`${vocab.word}. ${vocab.sentence}`, false);
+          return;
+        }
+
+        const cost = vocab.itemSpot.cost || 1;
+        if ((progress.stars || 0) < cost) {
+          this.showNotice(
+            "탐험 별이 부족해요 ⭐",
+            `이 물건을 놓으려면 별이 ${cost}개 필요해요.\n단어를 공부하면 별을 받을 수 있어요!`,
+            "⭐"
+          );
+          return;
+        }
+
+        progress.stars -= cost;
+        progress.placedItems.push(vocabId);
+        this.saveAllStudentsData();
+        this.speak(`${vocab.itemSpot.name} 배치 완료!`, false);
+        this.render();
+      },
+
+      renderTown() {
+        const progress = this.getCurrentStudentProgress();
+        const rankInfo = this.getStudentRankInfo(progress);
+        const currentCat = CATEGORIES.find(c => c.id === this.selectedCategoryId) || CATEGORIES[0];
+        const catWords = VOCABULARY_DATA.filter(v => v.categoryId === currentCat.id);
+        const placedInCat = catWords.filter(v => (progress.placedItems || []).includes(v.id)).length;
+        const isCatCompleted = placedInCat === catWords.length;
+
+        return `
+          <div class="space-y-5 fade-enter">
+            <!-- 상단 진급 상태 및 별 상점 안내 헤더 -->
+            <div class="bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-700 rounded-3xl p-5 sm:p-6 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="space-y-1 text-center sm:text-left">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-xs font-extrabold">
+                  <span>${rankInfo.title}</span>
+                  <span>·</span>
+                  <span>보유한 탐험 별: ⭐ ${progress.stars || 0}개</span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-extrabold">${this.currentStudent}의 테마 공간 꾸미기</h2>
+                <p class="text-indigo-100 text-xs">배운 단어 물건들을 교실과 동네 지도에 직접 사서 배치해 보세요! 모두 채우면 등급이 올라갑니다.</p>
+              </div>
+              <div class="flex gap-2 shrink-0">
+                <button onclick="app.navigate('home')" class="px-4 py-2.5 bg-white/20 hover:bg-white/30 text-white text-xs font-bold rounded-xl transition">
+                  ← 단어 목록
+                </button>
+                <button onclick="app.navigate('study', 0)" class="px-4 py-2.5 bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-extrabold rounded-xl transition shadow">
+                  + 별 모으러 공부하기
+                </button>
+              </div>
+            </div>
+
+            <!-- 꾸밀 공간 카테고리 탭 -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              ${CATEGORIES.map(cat => {
+                const active = cat.id === currentCat.id;
+                const total = VOCABULARY_DATA.filter(v => v.categoryId === cat.id).length;
+                const count = VOCABULARY_DATA.filter(v => v.categoryId === cat.id && (progress.placedItems || []).includes(v.id)).length;
+                return `
+                  <button onclick="app.selectCategory('${cat.id}')" 
+                          class="p-3 rounded-2xl border-2 text-left transition ${active ? 'bg-indigo-600 text-white border-indigo-700 shadow' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'}">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xl">${cat.icon}</span>
+                      <span class="text-[11px] font-bold ${active ? 'text-indigo-100' : 'text-slate-400'}">${count}/${total} 배치됨</span>
+                    </div>
+                    <div class="font-extrabold text-xs sm:text-sm mt-1 truncate">${cat.roomTitle}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- 실제 공간 배경 지도 (교실 / 집 / 공원 / 마음광장) -->
+            <div class="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-2xl">${currentCat.icon}</span>
+                  <div>
+                    <h3 class="font-extrabold text-slate-800 text-base">${currentCat.roomTitle} (${placedInCat}/${catWords.length})</h3>
+                    <p class="text-xs text-slate-500">빈 자리(+)를 눌러 별(⭐1개)로 물건을 놓거나, 놓인 물건을 눌러 소리를 들어보세요!</p>
+                  </div>
+                </div>
+                ${isCatCompleted ? `
+                  <span class="px-3 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold flex items-center gap-1">
+                    🎉 ${currentCat.badgeName} 달성!
+                  </span>
+                ` : ''}
+              </div>
+
+              <!-- 2D 공간 캔버스 보드 -->
+              <div class="scene-board border-2 ${currentCat.roomBgClass} shadow-inner">
+                <!-- 공간 배경 장식 요소 (창문, 바닥선 등) -->
+                <div class="absolute inset-x-0 bottom-0 h-1/3 bg-black/5 border-t border-black/10"></div>
+                <div class="absolute top-3 left-4 text-xs font-extrabold text-slate-500/70 bg-white/70 px-2.5 py-1 rounded-lg">
+                  ${currentCat.roomTitle} 지도
+                </div>
+
+                <!-- 단어별 물건 정위치 배치 스팟 -->
+                ${catWords.map(v => {
+                  const isPlaced = (progress.placedItems || []).includes(v.id);
+                  const isLearned = progress.completedWords[v.id]?.done;
+                  const globalIdx = VOCABULARY_DATA.findIndex(item => item.id === v.id);
+
+                  if (isPlaced) {
+                    return `
+                      <div onclick="app.speak('${v.word}! ${v.sentence}', false)" 
+                           style="left: ${v.itemSpot.x}%; top: ${v.itemSpot.y}%;"
+                           class="scene-spot cursor-pointer flex flex-col items-center group">
+                        <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/95 border-2 border-emerald-400 shadow-md flex items-center justify-center text-3xl sm:text-4xl">
+                          ${v.emoji}
+                        </div>
+                        <span class="mt-1 px-2 py-0.5 rounded-md bg-slate-900/80 text-white text-[11px] font-bold whitespace-nowrap shadow">
+                          🔊 ${v.word}
+                        </span>
+                      </div>
+                    `;
+                  } else {
+                    return `
+                      <div onclick="app.buyOrPlaceItem('${v.id}')" 
+                           style="left: ${v.itemSpot.x}%; top: ${v.itemSpot.y}%;"
+                           class="scene-spot cursor-pointer flex flex-col items-center">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/60 hover:bg-amber-100 border-2 border-dashed ${isLearned ? 'border-amber-500' : 'border-slate-400'} flex flex-col items-center justify-center text-slate-600 shadow-sm">
+                          <span class="text-lg leading-none">${v.emoji}</span>
+                          <span class="text-[10px] font-extrabold text-amber-700">⭐1</span>
+                        </div>
+                        <span class="mt-1 px-2 py-0.5 rounded-md bg-white/90 text-slate-700 text-[10px] font-bold whitespace-nowrap border border-slate-300">
+                          + ${v.word} 놓기
+                        </span>
+                      </div>
+                    `;
+                  }
+                }).join('')}
+              </div>
+
+              <!-- 하단 아이템 상점 & 바로 학습하기 리스트 -->
+              <div class="pt-2">
+                <h4 class="text-xs font-extrabold text-slate-500 uppercase mb-2">🛒 이 공간의 물건 목록 (별 ⭐1개로 구매하거나 공부해서 획득)</h4>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  ${catWords.map(v => {
+                    const isPlaced = (progress.placedItems || []).includes(v.id);
+                    const globalIdx = VOCABULARY_DATA.findIndex(item => item.id === v.id);
+                    return `
+                      <div class="p-3 rounded-2xl border ${isPlaced ? 'bg-emerald-50/50 border-emerald-200' : 'bg-slate-50 border-slate-200'} flex flex-col justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                          <span class="text-2xl">${v.emoji}</span>
+                          <div>
+                            <div class="font-extrabold text-xs text-slate-800">${v.word}</div>
+                            <div class="text-[10px] text-slate-500">${v.itemSpot.name}</div>
+                          </div>
+                        </div>
+                        ${isPlaced ? `
+                          <button onclick="app.speak('${v.word}', false)" class="w-full py-1.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[11px]">
+                            ✓ 배치 완료 (소리)
+                          </button>
+                        ` : `
+                          <div class="flex gap-1">
+                            <button onclick="app.buyOrPlaceItem('${v.id}')" class="flex-1 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px]">
+                              ⭐1 배치
+                            </button>
+                            <button onclick="app.navigate('study', ${globalIdx})" class="px-2 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 font-bold text-[11px]">
+                              공부
+                            </button>
+                          </div>
+                        `}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- 다음 학생으로 넘기기 바 -->
+              <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50 p-4 rounded-2xl">
+                <div class="flex items-center gap-2">
+                  <span class="text-2xl">💾</span>
+                  <div>
+                    <span class="text-xs font-extrabold text-slate-800 block">${this.currentStudent} 학생의 꾸미기 기록이 자동 저장되었습니다.</span>
+                    <span class="text-[11px] text-slate-500">선생님 기록실에서 언제든 엑셀(CSV)로 내려받을 수 있습니다.</span>
+                  </div>
+                </div>
+                <button onclick="app.finishStudentTour()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition shrink-0">
+                  ✓ 꾸미기 완료 (다음 학생 전환)
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      finishStudentTour() {
+        this.saveAllStudentsData();
+        this.speak(`${this.currentStudent} 학생 수고했어요!`, false);
+        this.openStudentModal();
+      }
+    };
+
+    window.onload = function() {
+      app.init();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# 중복/로컬 전용 파일 제외
+학습지모음/01_언어별_읽기학습지/
+마음탐험대.html
+플랫폼_시연실행.bat
+platform/server.ps1
+.DS_Store
+Thumbs.db

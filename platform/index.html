@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>모아루트 (MOA ROUTE) — 한글·마음 탐험 플랫폼</title>
+  <link rel="icon" href="./assets/moa-info-icon.svg" type="image/svg+xml" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amber-200 selection:text-slate-900">
+
+  <!-- 상단 고정 헤더 (모바일 320px~ 데스크톱까지 오버플로우 ZERO) -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/70">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 min-w-0">
+      <!-- 브랜드 로고 -->
+      <button onclick="app.navigate('home')" class="flex items-center gap-2 sm:gap-3 text-left group shrink-0 min-w-0">
+        <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-amber-50 border border-emerald-200 overflow-hidden shadow-sm shrink-0">
+          <img src="./assets/moa-explorer.jpg" alt="탐험 대장 모아" class="w-full h-full object-cover" />
+        </div>
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 whitespace-nowrap">모아루트</span>
+          <span class="hidden sm:inline-flex font-display text-[10px] font-extrabold tracking-wider px-2 py-0.5 rounded-full bg-teal-600 text-white whitespace-nowrap">MOA ROUTE</span>
+        </div>
+      </button>
+
+      <!-- 데스크톱 메인 탭 내비게이션 -->
+      <nav id="desktop-nav" class="hidden lg:flex items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-2xl shrink-0">
+        <!-- JS 동적 렌더링 -->
+      </nav>
+
+      <!-- 우측 유틸리티 (모아·플랫폼 소개 아이콘 + 다국어 + 프로필) -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button onclick="app.navigate('about')" id="header-about-btn"
+                class="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200/80 text-teal-900 transition shrink-0"
+                title="모아 & 모아루트 소개">
+          <img src="./assets/moa-info-icon.svg" alt="모아 소개 아이콘" class="w-6 h-6 rounded-lg shrink-0" />
+          <span id="header-about-label" class="hidden sm:inline text-xs sm:text-sm font-extrabold whitespace-nowrap">소개</span>
+        </button>
+
+        <select id="global-lang-select" onchange="app.setUiLang(this.value)"
+                class="max-w-[92px] sm:max-w-none px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer truncate"
+                title="언어 선택">
+          <!-- JS 동적 생성 -->
+        </select>
+
+        <button onclick="app.openProfileModal()" id="header-profile-btn"
+                class="flex items-center gap-1.5 sm:gap-2 px-2 sm:pl-2.5 sm:pr-3.5 py-1.5 sm:py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-amber-950 transition shrink-0">
+          <span id="header-lv-badge" class="font-display text-[11px] sm:text-xs font-extrabold px-1.5 sm:px-2 py-0.5 rounded-lg bg-amber-500 text-white whitespace-nowrap">LV.2</span>
+          <span id="header-student-name" class="hidden sm:inline text-sm font-bold max-w-[96px] truncate">민수 (초5)</span>
+          <span class="sm:hidden text-sm leading-none">🎒</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 컨테이너 -->
+  <main id="app-main" class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-10 min-w-0">
+    <!-- JS 동적 렌더링 -->
+  </main>
+
+  <!-- 간결한 푸터 -->
+  <footer class="border-t border-slate-200/70 bg-white mt-10 sm:mt-14">
+    <div class="max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm text-slate-500">
+      <div>
+        <p class="font-extrabold text-slate-800">🌱 모아루트 (MOA ROUTE)</p>
+        <p class="text-xs mt-1 leading-relaxed">교육 총괄 · 정광조 박사 (서울대학교 특수교육학 박사 · 현직 청담고 특수학급 교사)</p>
+      </div>
+      <button onclick="app.navigate('doctor')" class="w-full sm:w-auto text-center px-5 py-3 rounded-2xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800 transition shrink-0">
+        부모 상담 · 개인 교습 안내 →
+      </button>
+    </div>
+  </footer>
+
+  <!-- 모바일 하단 탭 바 -->
+  <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1.5 py-1.5 grid grid-cols-6 gap-0.5 shadow-lg" style="padding-bottom: max(6px, env(safe-area-inset-bottom));">
+    <!-- JS 동적 렌더링 -->
+  </nav>
+
+  <!-- PDF 미리보기 모달 (모바일 최적화 헤더 2단 분리) -->
+  <div id="pdf-modal" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden flex items-center justify-center p-2 sm:p-6">
+    <div class="bg-white rounded-3xl sm:rounded-[2rem] w-full max-w-5xl h-[92vh] sm:h-[90vh] flex flex-col overflow-hidden shadow-2xl fade-up">
+      <div class="px-4 sm:px-7 py-3.5 sm:py-4 border-b border-slate-200 bg-slate-50 space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between gap-3">
+        <div class="flex items-start justify-between gap-2 min-w-0">
+          <div class="min-w-0">
+            <span id="pdf-modal-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-teal-100 text-teal-800">베트남어</span>
+            <h3 id="pdf-modal-title" class="text-sm sm:text-lg font-extrabold text-slate-900 truncate mt-1">학습지 제목</h3>
+            <p id="pdf-modal-sub" class="text-[11px] sm:text-xs text-slate-500 truncate"></p>
+          </div>
+          <button onclick="app.closePdfModal()" class="sm:hidden w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-600 font-bold shrink-0">✕</button>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="pdf-modal-open" href="#" target="_blank" class="flex-1 sm:flex-none text-center px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition whitespace-nowrap">
+            새 탭 열기 ↗
+          </a>
+          <button id="pdf-modal-done-btn" onclick="app.completeCurrentSheet()" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition shadow-sm whitespace-nowrap">
+            ✅ 완료 (+80 XP)
+          </button>
+          <button onclick="app.closePdfModal()" class="hidden sm:flex w-9 h-9 items-center justify-center rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 font-bold">✕</button>
+        </div>
+      </div>
+      <div class="flex-1 bg-slate-200/70 relative">
+        <iframe id="pdf-modal-frame" src="" class="w-full h-full border-0 bg-white" title="학습지 PDF 미리보기"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- 탐험가 프로필 & 시연 설정 모달 -->
+  <div id="profile-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl sm:rounded-[2rem] max-w-md w-full p-5 sm:p-7 shadow-2xl space-y-5 fade-up max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+          <span>🎒</span> 탐험가 설정
+        </h3>
+        <button onclick="app.closeProfileModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold">✕</button>
+      </div>
+
+      <div class="flex items-center gap-4 p-4 rounded-2xl bg-teal-50/70">
+        <img src="./assets/moa-dance.gif" alt="춤추는 모아" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover shadow-sm shrink-0" />
+        <div class="min-w-0">
+          <div id="profile-modal-level" class="text-xs sm:text-sm font-extrabold text-teal-700">LV.2 · 소리 개척자</div>
+          <div id="profile-modal-xp" class="text-xl sm:text-2xl font-extrabold text-slate-900 font-display">240 XP</div>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">탐험가 이름</label>
+          <input id="profile-name-input" type="text" class="w-full px-4 py-3 rounded-2xl border border-slate-300 text-base font-bold focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="예: 민수 (초5)" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">모국어 설정</label>
+          <select id="profile-lang-input" class="w-full px-4 py-3 rounded-2xl border border-slate-300 text-base font-bold focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="vi">🇻🇳 베트남어 (Tiếng Việt)</option>
+            <option value="zh">🇨🇳 중국어 (中文)</option>
+            <option value="ru">🇷🇺 러시아어 (Русский)</option>
+            <option value="my">🇲🇲 미얀마어 (မြန်မာ)</option>
+            <option value="km">🇰🇭 크메르어 (ខ្មែរ)</option>
+            <option value="en">🇺🇸 영어 (English)</option>
+            <option value="ko">🇰🇷 한국어</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="app.resetDemoData()" class="text-xs font-bold text-rose-500 hover:text-rose-700 underline">
+          초기화
+        </button>
+        <div class="flex gap-2">
+          <button onclick="app.closeProfileModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">닫기</button>
+          <button onclick="app.saveProfileModal()" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-extrabold shadow-sm">저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- XP 획득 토스트 컨테이너 -->
+  <div id="toast-container" class="fixed bottom-24 lg:bottom-8 right-3 left-3 sm:left-auto sm:right-5 z-50 flex flex-col items-end gap-2 pointer-events-none"></div>
+
+  <!-- 모듈 스크립트 -->
+  <script src="./js/data.js"></script>
+  <script src="./js/store.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

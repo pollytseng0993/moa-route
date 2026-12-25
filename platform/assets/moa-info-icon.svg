@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#0D4A47"/>
+    </linearGradient>
+    <linearGradient id="seedGrad" x1="64" y1="34" x2="64" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="55%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="leafGrad" x1="40" y1="14" x2="88" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#86EFAC"/>
+      <stop offset="100%" stop-color="#16A34A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 둥근 앱 아이콘 배경 -->
+  <rect x="6" y="6" width="116" height="116" rx="34" fill="url(#bgGrad)"/>
+  <rect x="10" y="10" width="108" height="108" rx="30" stroke="#FCD34D" stroke-opacity="0.35" stroke-width="2.5"/>
+
+  <!-- 은은한 나침반 링 -->
+  <circle cx="64" cy="68" r="40" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="2" stroke-dasharray="6 6"/>
+
+  <!-- 초록 새싹 2잎 -->
+  <path d="M64 38 C62 24, 48 16, 38 22 C41 33, 52 39, 64 38 Z" fill="url(#leafGrad)"/>
+  <path d="M64 38 C66 24, 80 16, 90 22 C87 33, 76 39, 64 38 Z" fill="url(#leafGrad)"/>
+  <path d="M64 42 L64 34" stroke="#15803D" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- 모아 노란 씨앗 실루엣 -->
+  <path d="M64 36 C78 46, 89 60, 88 77 C87 93, 77 104, 64 104 C51 104, 41 93, 40 77 C39 60, 50 46, 64 36 Z" fill="url(#seedGrad)"/>
+
+  <!-- 탐험 고글 -->
+  <rect x="42" y="54" width="20" height="13" rx="6.5" fill="#CCFBF1" stroke="#0F766E" stroke-width="3"/>
+  <rect x="66" y="54" width="20" height="13" rx="6.5" fill="#CCFBF1" stroke="#0F766E" stroke-width="3"/>
+  <path d="M62 60.5 L66 60.5" stroke="#0F766E" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="48" cy="59" r="2.2" fill="#FFFFFF"/>
+  <circle cx="72" cy="59" r="2.2" fill="#FFFFFF"/>
+
+  <!-- 밝은 눈과 미소 -->
+  <circle cx="53" cy="76" r="3.4" fill="#451A03"/>
+  <circle cx="75" cy="76" r="3.4" fill="#451A03"/>
+  <circle cx="54.2" cy="74.8" r="1.1" fill="#FFFFFF"/>
+  <circle cx="76.2" cy="74.8" r="1.1" fill="#FFFFFF"/>
+  <path d="M55 85 C59 90, 69 90, 73 85" stroke="#78350F" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+
+  <!-- 우측 하단 작은 나침반 배지 -->
+  <circle cx="96" cy="96" r="15" fill="#FFFBEB" stroke="#F59E0B" stroke-width="3"/>
+  <polygon points="96,86 100,96 96,106 92,96" fill="#0F766E"/>
+  <polygon points="96,86 99,96 93,96" fill="#EF4444"/>
+  <circle cx="96" cy="96" r="2.2" fill="#FFFBEB"/>
+</svg>
